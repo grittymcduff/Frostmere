@@ -14,9 +14,9 @@ const FB_CONFIG={
   messagingSenderId:'305259573412',
   appId:'1:305259573412:web:84522271381519448b3631',
 };
-const PLAY_URL='https://grittymcduff.github.io/Frostmere/';
+const PLAY_URL='https://frostmere.pixellabarcade.com/';
 // sign-in only works on domains authorised in the Firebase console
-const CLOUD_OK=/^(grittymcduff\.github\.io|localhost|127\.0\.0\.1)$/.test(location.hostname);
+const CLOUD_OK=/^(frostmere\.pixellabarcade\.com|grittymcduff\.github\.io|localhost|127\.0\.0\.1)$/.test(location.hostname);
 const CLOUD={fb:null,user:null,busy:false,timer:0,last:0,err:''};
 
 async function fbLoad(){

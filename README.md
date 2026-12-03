@@ -2,7 +2,9 @@
 
 A single-player, storybook-style browser game for studying **Applied Business Research Tools**: walk a snowy world, restore study stones, and answer trivia and data puzzles from the course.
 
-**Play:** https://grittymcduff.github.io/Frostmere/
+**Play:** https://frostmere.pixellabarcade.com/
+
+The game is served from pixellabarcade.com by a Cloudflare Worker that reads this repo's GitHub Pages site, so pushing here still publishes it. The old github.io address now carries a player's saves to the new address (`src/move.js`); add `?stay=1` to the old address to skip that while testing.
 
 ## How it's built
 - `src/` holds the source. Edit there, never `index.html` directly.

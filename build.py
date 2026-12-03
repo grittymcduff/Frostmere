@@ -7,6 +7,8 @@ html=f"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>
+{(src/'move.js').read_text()}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Frostmere — Study Quest</title>
 <style>{(src/'style.css').read_text()}</style>
