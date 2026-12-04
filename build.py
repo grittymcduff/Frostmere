@@ -20,6 +20,8 @@ html=f"""<!DOCTYPE html>
 {chr(10).join(f'/* ==== {p.relative_to(src)} ==== */'+chr(10)+p.read_text() for p in js)}
 }}
 </script>
+<!-- GoatCounter visitor stats (anonymous, no cookies): counted only at frostmere.pixellabarcade.com, under the /Frostmere/ page path. -->
+<script>if(location.hostname==='frostmere.pixellabarcade.com'&&!window.__plaLeaving){{window.goatcounter={{path:function(p){{return '/Frostmere'+p}}}};var gc=document.createElement('script');gc.async=true;gc.dataset.goatcounter='https://grittymcduff.goatcounter.com/count';gc.src='https://gc.zgo.at/count.js';document.body.appendChild(gc)}}</script>
 </body>
 </html>
 """
