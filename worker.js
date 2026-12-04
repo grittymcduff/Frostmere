@@ -43,7 +43,7 @@ export default {
     out.set('cache-control', 'no-cache');
     out.delete('content-length');
     // First visit in a browser: stop by the old address once to collect any saves left there.
-    const pull = `<script>(function(){try{if(localStorage.getItem('pla_checked')||sessionStorage.getItem('pla_try')||/[?&]stay=1/.test(location.search))return;sessionStorage.setItem('pla_try','1');}catch(e){return}window.__plaLeaving=true;location.replace(${JSON.stringify(ORIGIN + game.base + '/')}+'?pull=1&to='+encodeURIComponent(location.pathname+location.search));})();</script>`;
+    const pull = `<script>(function(){try{if(localStorage.getItem('pla_checked')||sessionStorage.getItem('pla_try')||/[?&]stay=1/.test(location.search)||navigator.standalone||matchMedia('(display-mode: standalone),(display-mode: fullscreen),(display-mode: minimal-ui)').matches)return;sessionStorage.setItem('pla_try','1');}catch(e){return}window.__plaLeaving=true;location.replace(${JSON.stringify(ORIGIN + game.base + '/')}+'?pull=1&to='+encodeURIComponent(location.pathname+location.search));})();</script>`;
     // One-time note for players whose progress was just carried over.
     const note = '<script>(function(){try{if(!localStorage.getItem(\'pla_welcome\'))return;localStorage.removeItem(\'pla_welcome\')}catch(e){return}'
       + 'var d=document.createElement(\'div\');d.setAttribute(\'role\',\'status\');'
