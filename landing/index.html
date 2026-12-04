@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel Lab Arcade</title>
+<meta name="description" content="Pixel Lab Arcade: small browser games built as proofs of concept. Free to play, no download.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Crect width='8' height='8' fill='%23140f2e'/%3E%3Crect x='1' y='2' width='6' height='4' fill='%23ffcc4d'/%3E%3Crect x='2' y='3' width='1' height='1' fill='%23140f2e'/%3E%3Crect x='5' y='3' width='1' height='1' fill='%23140f2e'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#140f2e; --bg2:#1d1645; --panel:#231b52; --line:#3a2f7a;
+    --ink:#f4f1ff; --muted:#b9b2e0; --gold:#ffcc4d; --pink:#ff5fa2; --mint:#4de0b5; --sky:#6fb8ff;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:
+      radial-gradient(1200px 600px at 50% -200px, #3b2a8a 0%, transparent 70%),
+      linear-gradient(var(--bg), var(--bg2));
+    color:var(--ink); font-family:Nunito,system-ui,sans-serif; line-height:1.55; min-height:100vh;
+  }
+  /* faint scanlines */
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;
+    background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px);}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+  header{padding:72px 0 40px;text-align:center}
+  .logo{font-family:"Press Start 2P",monospace;font-size:clamp(22px,5vw,44px);letter-spacing:2px;margin:0;
+    color:var(--gold);text-shadow:4px 4px 0 #b5357a, 8px 8px 0 rgba(0,0,0,.35)}
+  .logo span{color:var(--ink)}
+  .tag{max-width:620px;margin:22px auto 0;color:var(--muted);font-size:18px}
+  .poc{display:inline-flex;align-items:center;gap:10px;margin-top:26px;padding:10px 16px;border:2px dashed var(--gold);
+    border-radius:10px;color:var(--gold);font-weight:800;font-size:14px;background:rgba(255,204,77,.06)}
+  .poc b{font-family:"Press Start 2P",monospace;font-size:10px;background:var(--gold);color:var(--bg);padding:5px 7px;border-radius:4px}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:22px;padding:20px 0 30px}
+  .card{position:relative;display:flex;flex-direction:column;background:var(--panel);border:2px solid var(--line);
+    border-radius:16px;overflow:hidden;transition:transform .15s ease, border-color .15s ease, box-shadow .15s ease}
+  .card:hover{transform:translateY(-4px);border-color:var(--accent);box-shadow:0 10px 0 rgba(0,0,0,.25),0 0 0 4px color-mix(in srgb,var(--accent) 25%,transparent)}
+  .art{display:block;aspect-ratio:16/10;background:var(--artbg);border-bottom:2px solid var(--line);overflow:hidden}
+  .art img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .3s ease}
+  .card:hover .art img{transform:scale(1.03)}
+  .body{padding:20px 22px 22px;display:flex;flex-direction:column;gap:12px;flex:1}
+  .badge{position:absolute;top:12px;right:12px;z-index:1;box-shadow:0 3px 0 rgba(0,0,0,.4);font-family:"Press Start 2P",monospace;font-size:9px;
+    background:var(--bg);color:var(--gold);border:2px solid var(--gold);padding:6px 7px;border-radius:6px}
+  h2{font-family:"Press Start 2P",monospace;font-size:14px;line-height:1.6;margin:0;color:var(--accent)}
+  .body p{margin:0;color:var(--muted)}
+  .tags{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+  .tags li{font-size:12px;font-weight:800;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.07);color:var(--ink)}
+  .play{margin-top:auto;display:inline-flex;justify-content:center;align-items:center;gap:10px;text-decoration:none;
+    font-family:"Press Start 2P",monospace;font-size:12px;color:var(--bg);background:var(--accent);padding:14px 16px;border-radius:10px;
+    box-shadow:0 5px 0 color-mix(in srgb,var(--accent) 55%,#000);transition:transform .08s ease, box-shadow .08s ease}
+  .play:hover{transform:translateY(2px);box-shadow:0 3px 0 color-mix(in srgb,var(--accent) 55%,#000)}
+  .play:active{transform:translateY(5px);box-shadow:none}
+  .play:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+  .url{font-size:12px;color:var(--muted);text-align:center;margin-top:-4px}
+
+  .about{margin:10px 0 60px;padding:26px 28px;border:2px solid var(--line);border-radius:16px;background:rgba(0,0,0,.18)}
+  .about h3{font-family:"Press Start 2P",monospace;font-size:13px;color:var(--gold);margin:0 0 14px}
+  .about ul{margin:0;padding-left:20px;color:var(--muted)}
+  .about li{margin:6px 0}
+  footer{text-align:center;color:var(--muted);font-size:13px;padding:0 0 40px}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}.card:hover .art img{transform:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 class="logo">PIXEL LAB<span> ARCADE</span></h1>
+    <p class="tag">A small workshop of browser games that teach something while you play. Pick a game, hit Play, and it runs right in your browser. Nothing to download.</p>
+    <div class="poc"><b>POC</b> Every game here is a proof of concept: playable, but still in progress.</div>
+  </header>
+
+  <main class="grid">
+
+    <!-- Friends trivia -->
+    <article class="card" style="--accent:var(--pink);--artbg:#3d1d45">
+      <span class="badge">POC</span>
+      <a class="art" href="https://trivia.pixellabarcade.com/" tabindex="-1" aria-hidden="true"><img src="img/trivia.jpg" alt="" width="960" height="600" loading="lazy" decoding="async"></a>
+      <div class="body">
+        <h2>The One With The<br>Trivia Game</h2>
+        <p>A fan-made trivia adventure for fans of the '90s sitcom <i>Friends</i>. Wander a pixel Greenwich Village, chat with the regulars at the coffee house, answer questions season by season and collect keepsakes along the way.</p>
+        <ul class="tags"><li>TV trivia</li><li>Story mode</li><li>Fan-made</li></ul>
+        <a class="play" href="https://trivia.pixellabarcade.com/">▶ PLAY</a>
+        <div class="url">trivia.pixellabarcade.com</div>
+      </div>
+    </article>
+    <!-- Dino Quest -->
+    <article class="card" style="--accent:var(--mint);--artbg:#173a3a">
+      <span class="badge">POC</span>
+      <a class="art" href="https://dino.pixellabarcade.com/" tabindex="-1" aria-hidden="true"><img src="img/dino.jpg" alt="" width="960" height="600" loading="lazy" decoding="async"></a>
+      <div class="body">
+        <h2>Brady's Gridiron<br>Dino Quest</h2>
+        <p>A pixel-art adventure for learning American football. Explore a dinosaur world, build a team, and win battles by answering questions about rules, positions and strategy. Easy to Superfan difficulty, with optional cloud saves.</p>
+        <ul class="tags"><li>Football</li><li>RPG</li><li>Trivia</li></ul>
+        <a class="play" href="https://dino.pixellabarcade.com/">▶ PLAY</a>
+        <div class="url">dino.pixellabarcade.com</div>
+      </div>
+    </article>
+
+    <!-- Frostmere -->
+    <article class="card" style="--accent:var(--sky);--artbg:#1b2d55">
+      <span class="badge">POC</span>
+      <a class="art" href="https://frostmere.pixellabarcade.com/" tabindex="-1" aria-hidden="true"><img src="img/frostmere.jpg" alt="" width="960" height="600" loading="lazy" decoding="async"></a>
+      <div class="body">
+        <h2>Frostmere<br>Village</h2>
+        <p>A storybook-style study game for a college business course. Walk a snowy world, restore study stones and solve trivia and data puzzles from Applied Business Research Tools, one module at a time.</p>
+        <ul class="tags"><li>Study aid</li><li>Puzzles</li><li>Single player</li></ul>
+        <a class="play" href="https://frostmere.pixellabarcade.com/">▶ PLAY</a>
+        <div class="url">frostmere.pixellabarcade.com</div>
+      </div>
+    </article>
+  </main>
+
+  <section class="about">
+    <h3>What "POC" means here</h3>
+    <ul>
+      <li>These are proofs of concept: experiments to see how well learning works as a game.</li>
+      <li>Expect rough edges, missing pieces and changes between visits.</li>
+      <li>Progress saves in your browser on this device. Clearing your browser data can reset it.</li>
+      <li>Everything is free to play and runs on phones, tablets and computers. Phones play best held sideways.</li>
+    </ul>
+  </section>
+
+  <footer>
+    Pixel Lab Arcade · Independent fan and hobby projects, not affiliated with any league, studio or network.
+  </footer>
+</div>
+</body>
+</html>
