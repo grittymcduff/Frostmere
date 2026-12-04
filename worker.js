@@ -4,9 +4,9 @@
 // Games are still published the same way: push to GitHub and they update here too.
 
 const GAMES = {
-  'frostmere.pixellabarcade.com': { name: 'Frostmere', base: '/Frostmere' },
-  'dino.pixellabarcade.com':      { name: "Brady's Gridiron Dino Quest", base: '/Gridiron_dino_quest' },
-  'trivia.pixellabarcade.com':    { name: 'The One With The Trivia Game', base: '/friends-trivia' },
+  'frostmere.pixellabarcade.com': { name: 'Frostmere', base: '/Frostmere', cloud: true },
+  'dino.pixellabarcade.com':      { name: "Brady's Gridiron Dino Quest", base: '/Gridiron_dino_quest', cloud: true },
+  'trivia.pixellabarcade.com':    { name: 'The One With The Trivia Game', base: '/friends-trivia', cloud: false },
 };
 const ORIGIN = 'https://grittymcduff.github.io';
 
@@ -43,9 +43,17 @@ export default {
     out.set('cache-control', 'no-cache');
     out.delete('content-length');
     // First visit in a browser: stop by the old address once to collect any saves left there.
-    const pull = `<script>(function(){try{if(localStorage.getItem('pla_checked')||sessionStorage.getItem('pla_try')||/[?&]stay=1/.test(location.search))return;sessionStorage.setItem('pla_try','1');}catch(e){return}location.replace(${JSON.stringify(ORIGIN + game.base + '/')}+'?pull=1&to='+encodeURIComponent(location.pathname+location.search));})();</script>`;
+    const pull = `<script>(function(){try{if(localStorage.getItem('pla_checked')||sessionStorage.getItem('pla_try')||/[?&]stay=1/.test(location.search))return;sessionStorage.setItem('pla_try','1');}catch(e){return}window.__plaLeaving=true;location.replace(${JSON.stringify(ORIGIN + game.base + '/')}+'?pull=1&to='+encodeURIComponent(location.pathname+location.search));})();</script>`;
+    // One-time note for players whose progress was just carried over.
+    const note = '<script>(function(){try{if(!localStorage.getItem(\'pla_welcome\'))return;localStorage.removeItem(\'pla_welcome\')}catch(e){return}'
+      + 'var d=document.createElement(\'div\');d.setAttribute(\'role\',\'status\');'
+      + 'd.style.cssText=\'position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:2147483647;max-width:min(92vw,520px);background:#140f2e;color:#f4f1ff;border:2px solid #ffcc4d;border-radius:12px;padding:12px 40px 12px 16px;font:14px/1.45 system-ui,sans-serif;box-shadow:0 6px 0 rgba(0,0,0,.35)\';'
+      + 'd.innerHTML=' + JSON.stringify('<b style="color:#ffcc4d">' + esc(game.name) + ' has a new home!</b><br>You are now playing at <b>' + host + '</b>. Your progress came with you.' + (game.cloud ? ' If you use cloud saves, sign in once more here.' : '') + '<button aria-label="Close" style="position:absolute;top:6px;right:8px;background:none;border:0;color:#f4f1ff;font-size:20px;cursor:pointer">&times;</button>') + ';'
+      + 'function show(){document.body.appendChild(d);d.querySelector(\'button\').onclick=function(){d.remove()};setTimeout(function(){d.remove()},15000)}'
+      + 'document.readyState===\'loading\'?document.addEventListener(\'DOMContentLoaded\',show):show()})();</script>';
     return new HTMLRewriter()
       .on('head', { element(e) { e.prepend(pull, { html: true }); } })
+      .on('body', { element(e) { e.append(note, { html: true }); } })
       .transform(new Response(res.body, { status: 200, headers: out }));
   },
 };
@@ -64,7 +72,8 @@ function receiver(game) {
   if(to.charAt(0)!=='/'||to.charAt(1)==='/'||to.charAt(1)==='\\\\')to='/';
   var payload=location.hash.slice(1);
   history.replaceState(null,'',location.pathname+location.search);
-  function done(){try{localStorage.setItem('pla_checked',String(Date.now()))}catch(e){}location.replace(to)}
+  var moved=false;
+  function done(){try{localStorage.setItem('pla_checked',String(Date.now()));if(moved)localStorage.setItem('pla_welcome','1')}catch(e){}location.replace(to)}
   function fp(s){var h=5381;for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return s.length+':'+h}
   function unb64(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
   var data={};
@@ -77,7 +86,7 @@ function receiver(game) {
   for(var k in data){
     if(typeof data[k]!=='string')continue;
     var inc=data[k],cur=null;try{cur=localStorage.getItem(k)}catch(e){}
-    if(cur===null){try{localStorage.setItem(k,inc)}catch(e){}}
+    if(cur===null){try{localStorage.setItem(k,inc);moved=true}catch(e){}}
     else if(cur!==inc&&seen[k]!==fp(inc))conflicts.push(k);
     seen[k]=fp(inc);
   }
@@ -87,8 +96,11 @@ function receiver(game) {
     +'<button class="a" id="keepNew">Keep progress from this address</button><button class="b" id="useOld">Use progress from the old address</button>'
     +'<p style="opacity:.7;font-size:13px">The other one is kept as a backup in this browser.</p>';
   document.getElementById('keepNew').onclick=function(){conflicts.forEach(function(k){try{localStorage.setItem(k+'.backup-old',data[k])}catch(e){}});done()};
+  moved=true;
   document.getElementById('useOld').onclick=function(){conflicts.forEach(function(k){try{localStorage.setItem(k+'.backup-new',localStorage.getItem(k));localStorage.setItem(k,data[k])}catch(e){}});done()};
 })();
 </script></body></html>`;
   return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } });
 }
+
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
