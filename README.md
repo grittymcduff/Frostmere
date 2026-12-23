@@ -12,6 +12,6 @@ The home Worker streams the standalone Rainfall build at https://pixellabarcade.
 
 ## Crownwatch
 
-The home Worker serves [Crownwatch](https://pixellabarcade.com/games/crownwatch/) from `landing/games/crownwatch/index.html`. Keep the trailing slash on the game link so the Worker resolves the directory index. The Games card uses `landing/img/crownwatch.jpg`.
+[Crownwatch](https://pixellabarcade.com/games/crownwatch/) and its cover use a dedicated Cloudflare Workers Static Assets deployment named `pixellab-crownwatch`. Its routes for `/games/crownwatch*` and `/img/crownwatch.jpg*` take precedence over the home Worker. The Games card still lives in `landing/index.html`.
 
-For updates, run `node build.cjs` in the private Crownwatch repository, test the result and copy its standalone `index.html` into that folder. The first watch, The Long Watch and Home Fires share that file. Keep the URL stable so returning players can use their saves on the arcade domain.
+To update the game or the cover, follow the deployment instructions in the Crownwatch repository. The copies in this branch are snapshots of the first arcade release. Keep the card URL stable for returning players.
