@@ -53,7 +53,7 @@ export function sky() {
 export function water(core) {
   const f = core.fields, t = new THREE.DataTexture(f.fRiv, f.NX, f.NZ, THREE.RedFormat, THREE.FloatType); t.needsUpdate = true; t.magFilter = t.minFilter = THREE.NearestFilter;
   const W = f.NX * f.S, D = f.NZ * f.S, g = new THREE.PlaneGeometry(W, D, 1, 1); g.rotateX(-Math.PI / 2);
-  const m = new THREE.ShaderMaterial({ uniforms: { uT: clock, uR: { value: t }, ...env },
+  const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uT: clock, uR: { value: t }, ...env },
     vertexShader: 'varying vec3 w; varying vec2 u; void main(){ vec4 p = modelMatrix * vec4(position,1.); w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }',
     fragmentShader: `varying vec3 w; uniform float uT; uniform sampler2D uR; uniform float uDay, uWet; uniform vec3 uLow, uEdge; ${AIR} ${NOISE}
     float riv(vec2 p){ vec2 g = (p - vec2(${f.X0}., ${f.Z0}.)) / ${f.S}. ; vec2 i = floor(g), q = g - i; vec2 s = 1. / vec2(${f.NX}., ${f.NZ}.);
@@ -117,13 +117,13 @@ export function flags(list) { // [x, y, z, length, height]
     fragmentShader: `varying vec3 c, w; ${AIR} void main(){ gl_FragColor = vec4(atmos(c, w, cameraPosition), 1.); }` });
   const o = new THREE.Mesh(g, m); o.frustumCulled = false; return o;
 }
-export const FINAL = { uniforms: { tDiffuse: { value: null }, uS: { value: new THREE.Vector3() }, uA: { value: .86 }, uCool: { value: 0 } },
+export const FINAL = { uniforms: { tDiffuse: { value: null }, uS: { value: new THREE.Vector3() }, uA: { value: .86 }, uCool: { value: 0 }, uUnder: { value: 0 }, uTime: { value: 0 } },
   vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }',
-  fragmentShader: `varying vec2 u; uniform sampler2D tDiffuse; uniform vec3 uS; uniform float uA, uCool;
+  fragmentShader: `varying vec2 u; uniform sampler2D tDiffuse; uniform vec3 uS; uniform float uA, uCool, uUnder, uTime;
   vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14), 0., 1.); }
-  void main(){ vec3 c = texture2D(tDiffuse, u).rgb;
+  void main(){ vec2 uw = u + uUnder * vec2(sin(u.y * 22. + uTime * 2.1), cos(u.x * 18. + uTime * 1.7)) * .0035; vec3 c = texture2D(tDiffuse, uw).rgb;
     if (uS.z > 0.) { vec2 d = (uS.xy - u) / 22.; vec3 r = vec3(0.); vec2 p = u + d * fract(sin(dot(gl_FragCoord.xy, vec2(12.9898,78.233))) * 43758.5); float k = 1.; for (int i = 0; i < 20; i++) { p += d; vec3 s = texture2D(tDiffuse, clamp(p, .002, .998)).rgb; r += max(s - .85, 0.) * k * smoothstep(.24, .08, distance(p, uS.xy)); k *= .93; } c += min(r / 20., vec3(.6)) * vec3(1.,.78,.5) * uS.z * .75; }
-    c = aces(c * uA); c = mix(c, vec3(dot(c, vec3(.25,.55,.2))) * vec3(.72,.86,1.18), uCool); c = pow(c, vec3(1. / 2.2));
+    c = mix(c, c * vec3(.42,.95,1.02) + vec3(.0,.03,.04), uUnder); c = aces(c * uA); c = mix(c, vec3(dot(c, vec3(.25,.55,.2))) * vec3(.72,.86,1.18), uCool); c = pow(c, vec3(1. / 2.2));
     float l = dot(c, vec3(.3,.6,.1)); c = mix(vec3(l), c, 1.14); c = mix(c, c * c * (3. - 2. * c), .42); c *= vec3(1.02, 1., .985);
     vec2 q = u - .5; c *= 1. - dot(q, q) * .42; gl_FragColor = vec4(c, 1.); }` };
 

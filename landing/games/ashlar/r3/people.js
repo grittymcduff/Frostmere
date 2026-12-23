@@ -25,15 +25,21 @@ const mat4 = (g, m) => { const o = new THREE.Mesh(g, m); o.castShadow = true; o.
 export function traveller(look, scale, mat) {
   const g = humanParts(look), b = skeleton(); for (const [j, p] of SLOTS) if (p !== 'head' || !look.face) b[j].add(mat4(g[p], mat)); const fc = look.face ? face(look.face, look.faceMat || mat) : null; if (fc) b.neck.add(fc); if (g.pack) b.pack.add(mat4(g.pack, mat));
   b.root.scale.setScalar(scale); b.root.rotation.order = 'YXZ';
-  return { b, face: fc, root: b.root, scale, ph: Math.random() * 6, k: 0, yaw: Math.PI, pos: new THREE.Vector3(), vy: 0, packV: 0, packA: 0, lastY: 0, bend: 0, bd: 0,
+  return { b, face: fc, root: b.root, scale, ph: Math.random() * 6, k: 0, yaw: Math.PI, pos: new THREE.Vector3(), vy: 0, packV: 0, packA: 0, lastY: 0, bend: 0, bd: 0, swim: 0, sw: 0, ride: 0, swing: 0, shoot: 0, fish: 0,
     update(dt, speed, t, air) {
       const kT = air ? 1.5 : speed < .15 ? 0 : speed < 3.4 ? speed / 3.0 : 1 + Math.min(1, (speed - 3.4) / 4.5); this.k += (kT - this.k) * Math.min(1, dt * 9);
       if (!air) this.ph += dt * speed * (2.35 - .85 * Math.max(0, this.k - 1)) / Math.sqrt(scale); pose(b, this.ph, this.k, t, scale * 9);
       if (air) { b.hipL.rotation.x = -.7; b.knL.rotation.x = 1.1; b.hipR.rotation.x = .25; b.knR.rotation.x = .6; b.shL.rotation.z = .7; b.shR.rotation.z = -.7; }
       this.bd += (this.bend - this.bd) * Math.min(1, dt * 6); if (this.bd > .01) { const q = this.bd; b.waist.rotation.x += .95 * q; b.neck.rotation.x -= .4 * q; b.shL.rotation.x -= 1.35 * q; b.shR.rotation.x -= 1.35 * q; b.elL.rotation.x -= .3 * q; b.elR.rotation.x -= .3 * q; for (const n of ['L', 'R']) { b['hip' + n].rotation.x -= .5 * q; b['kn' + n].rotation.x += .9 * q; } b.hips.position.y -= .09 * q; }
+      this.sw += (this.swim - this.sw) * Math.min(1, dt * 6); let tilt = 0, lift = 0; const S1 = this.sw;
+      if (S1 > .02) { const mv = Math.min(1, speed / 1.8), a = t * (3 + 2.2 * mv), L = (o, x) => { o.rotation.x += (x - o.rotation.x) * S1; }; tilt = (.10 + 1.22 * mv) * S1; lift = (.05 + .62 * mv) * scale * S1; L(b.shL, mv > .3 ? -1.6 + 1.5 * Math.sin(a) : -.5 + .3 * Math.sin(a)); L(b.shR, mv > .3 ? -1.6 - 1.5 * Math.sin(a) : -.5 + .3 * Math.sin(a + .5)); b.shL.rotation.z = .3 + .5 * (1 - mv) * (1 + Math.sin(a)) * .6; b.shR.rotation.z = -b.shL.rotation.z; L(b.elL, -.3); L(b.elR, -.3); L(b.hipL, .3 * Math.sin(a * 2)); L(b.hipR, -.3 * Math.sin(a * 2)); L(b.knL, .25 + .2 * Math.sin(a * 2)); L(b.knR, .25 - .2 * Math.sin(a * 2)); b.neck.rotation.x -= .75 * mv * S1; }
+      if (this.ride) { const k = Math.sin(t * 7) * .04; for (const [n, s] of [['L', 1], ['R', -1]]) { b['hip' + n].rotation.set(-1.15, 0, s * .52); b['kn' + n].rotation.x = 1.05; b['sh' + n].rotation.set(-.75 + k, 0, s * .06); b['el' + n].rotation.x = -.55; } b.waist.rotation.set(.08 + k, 0, 0); b.flapB.rotation.x = .9; b.flapF.rotation.x = -1.1; } else { b.hipL.rotation.z = b.hipR.rotation.z = 0; }
+      if (this.swing > 0) { this.swing += dt / .44; const q = this.swing, w = q < .42 ? q / .42 : 1 - Math.min(1, (q - .42) / .26), z = q < .42 ? -.35 - 2.5 * w : -2.85 * w + .15; b.shR.rotation.x = z; b.shL.rotation.x = z * .9; b.shL.rotation.z = -.35; b.elR.rotation.x = -.35 * w - .1; b.elL.rotation.x = -.9; b.waist.rotation.y = q < .42 ? -.45 * w : .5 * (1 - w); b.waist.rotation.x += q < .42 ? -.18 * w : .42 * (1 - w); if (q >= 1) this.swing = 0; }
+      if (this.shoot > 0) { this.shoot += dt / .36; const q = this.shoot, w = q < .45 ? q / .45 : Math.max(0, 1 - (q - .45) * 5); b.shL.rotation.x = -1.5; b.elL.rotation.x = -.05; b.shR.rotation.x = -1.35; b.elR.rotation.x = -.4 - 1.5 * w; b.waist.rotation.y = -.35 * w; if (q >= 1) this.shoot = 0; }
+      if (this.fish) { b.shL.rotation.x = -.95 + Math.sin(t * 1.2) * .03; b.elL.rotation.x = -.35; b.shR.rotation.x = -.75; b.elR.rotation.x = -.8; b.shR.rotation.z = .25; }
       // the pack is loose on its straps: a spring driven by how the body rises and falls
       fc?.tick(t, dt); const y = b.hips.position.y + this.pos.y, a = dt > 0 ? (y - this.lastY) / dt : 0; this.lastY = y; this.packV += (-this.packA * 190 - this.packV * 11 - a * 9) * dt; this.packA = Math.max(-.35, Math.min(.35, this.packA + this.packV * dt)); b.pack.rotation.x = this.packA * .5; b.pack.position.y = 8 * S + this.packA * .05;
-      this.root.position.copy(this.pos); this.root.rotation.y = this.yaw;
+      this.root.position.copy(this.pos); this.root.position.y += lift; this.root.rotation.set(tilt, this.yaw, 0);
     } };
 }
 export function hound(mat) {
@@ -44,15 +50,15 @@ export function hound(mat) {
   D.tail = ['tail', 'tail', 'tailDark', 'tailDark', 'tailTip', 'tailTip'].map((k, i, a) => (a[i] = add(i ? a[i - 1] : D.body, k, 0, i ? 4.3 : 4.2, i ? 0 : -10.6)));
   return { root, neck: D.neck, pos: new THREE.Vector3(), yaw: Math.PI, ph: 0, k: 0, up: 0, still: 0, sit: 0, sleep: false, sl: 0, dig: 0,
     update(dt, speed, t) {
-      this.k += (Math.min(1, speed / 6) - this.k) * Math.min(1, dt * 8); const k = this.k, m = Math.min(1, speed / 1.5); this.ph += dt * speed * (7.4 - 4.2 * k);
+      this.k += (Math.min(1, speed / 6) - this.k) * Math.min(1, dt * 8); this.v = speed; const k = this.k, m = this.swim ? Math.max(.7, Math.min(1, speed / 1.5)) : Math.min(1, speed / 1.5); this.ph += this.swim ? dt * 9 : dt * speed * (7.4 - 4.2 * k);
       D.legs.forEach(([u, l], i) => { const q = this.ph + (k > .6 ? [0, .5, Math.PI, Math.PI + .5][i] : [0, Math.PI, Math.PI, 0][i]), s = Math.sin(q), c = Math.max(0, Math.cos(q)), A = .5 * m + .45 * k; if (i < 2) { u.rotation.x = -A * s; l.rotation.x = .04 + (.8 * m + .3 * k) * c; } else { u.rotation.x = -.16 - A * s; l.rotation.x = .26 - (.45 * m + .2 * k) * c; } });
       D.body.position.y = H + Math.abs(Math.sin(this.ph)) * (.012 * m + .045 * k); D.body.rotation.x = Math.sin(this.ph) * .13 * k; D.neck.rotation.x = .42 + .22 * k - Math.sin(this.ph) * .08 * k;
       D.head.rotation.set(-.36 - .2 * k + Math.sin(t * 1.1) * .06, (1 - m) * Math.sin(t * .7) * .55, (1 - m) * Math.sin(t * .31) * .2);
       // ears: the base swings a little, the tips flop after it. One stands taller than the other.
       D.ears.forEach((q, i) => { q.v += (-q.a * 130 - q.v * 7 + Math.cos(this.ph + i * .5) * 34 * k + (i ? 1 : -1) * Math.cos(t * .31) * 1.5 * (1 - m)) * dt; q.a += q.v * dt; q.e.rotation.set(-k * .45 - q.a * .4, 0, -q.s * (.52 + i * .12)); q.t.rotation.set((i ? 1.25 : .75) + q.a * 2.2 - k * .5, 0, -q.s * (i ? .75 : .45)); });
-      this.up += (m - this.up) * Math.min(1, dt * 3); D.tail.forEach((q, i) => { q.rotation.x = i ? .20 + .06 * this.up : -2.05 + .75 * this.up; q.rotation.z = Math.sin(t * (8 + 4 * m) - i * .55) * (.10 + i * .035); });
+      this.up += (m - this.up) * Math.min(1, dt * 3); D.tail.forEach((q, i) => { q.rotation.x = i ? .20 + .06 * this.up : -2.05 + .75 * this.up; q.rotation.z = Math.sin(t * (8 + 4 * m + (this.joy > 0 ? 9 : 0)) - i * .55) * (.10 + i * .035 + (this.joy > 0 ? .12 : 0)); });
       // left waiting, he sits
-      this.still = speed < .1 ? this.still + dt : 0; this.sit += ((this.still > 2.5 && !this.sleep && !this.dig ? 1 : 0) - this.sit) * Math.min(1, dt * 4); const z = this.sit;
+      this.still = speed < .1 ? this.still + dt : 0; this.sit += (((this.still > 2.5 || this.joy > 0) && !this.swim && !this.sleep && !this.dig ? 1 : 0) - this.sit) * Math.min(1, dt * 4); const z = this.sit;
       if (z > .01) { D.body.rotation.x -= .62 * z; D.body.position.y -= 2.6 * U * z; D.neck.rotation.x += .30 * z; D.head.rotation.x += .30 * z; D.legs.forEach(([u, l], i) => { if (i < 2) { u.rotation.x += .60 * z; } else { u.rotation.x += -.62 * z; l.rotation.x += 1.0 * z; } }); D.tail[0].rotation.x += .72 * z; }
       this.sl += ((this.sleep ? 1 : 0) - this.sl) * Math.min(1, dt * 5); const q = this.sl; if (q > .01) { D.body.position.y -= (9.6 - Math.sin(t * 1.5) * .25) * U * q; D.neck.rotation.x += .95 * q; D.head.rotation.set(D.head.rotation.x * (1 - q) - .75 * q, .25 * q, 0); D.legs.forEach(([u, l], i) => { u.rotation.x += (i < 2 ? -1.35 : -1.3) * q; l.rotation.x += (i < 2 ? .1 : 2.3) * q; }); D.tail.forEach((s, i) => { s.rotation.z = (i ? .3 : .5) * q + s.rotation.z * (1 - q); }); }
       if (this.dig) { D.body.rotation.x += .28; D.neck.rotation.x += .5; D.legs.forEach(([u, l], i) => { if (i < 2) { u.rotation.x = -.7 + Math.sin(t * 17 + i * 3.1) * .6; l.rotation.x = .4; } }); }
