@@ -11,6 +11,28 @@ export default {
     if (url.hostname === 'www.pixellabarcade.com') {
       return Response.redirect('https://pixellabarcade.com' + url.pathname, 301);
     }
+    if (url.pathname === '/games/rainfall' || url.pathname === '/games/rainfall/') {
+      if (request.method !== 'GET' && request.method !== 'HEAD') {
+        return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } });
+      }
+      // Fetch the standalone build directly. The Pages index redirects to GitHub.
+      const game = await fetch('https://grittymcduff.github.io/rainfall/Rainfall-Resonance.html', {
+        redirect: 'manual',
+        cf: { cacheEverything: true, cacheTtlByStatus: { '200': 300, '300-599': 0 } },
+      });
+      if (game.status !== 200 || !game.headers.get('content-type')?.startsWith('text/html')) {
+        return new Response('Rainfall is temporarily unavailable. Please try again shortly.', {
+          status: 502, headers: { 'cache-control': 'no-store' },
+        });
+      }
+      return new Response(request.method === 'HEAD' ? null : game.body, {
+        headers: {
+          'content-type': 'text/html; charset=utf-8',
+          'cache-control': 'public, max-age=60',
+          'x-content-type-options': 'nosniff',
+        },
+      });
+    }
     let path = url.pathname.endsWith('/') ? url.pathname + 'index.html' : url.pathname;
     if (path.includes('..')) return new Response('Not found', { status: 404 });
     const ext = (path.split('.').pop() || '').toLowerCase();
