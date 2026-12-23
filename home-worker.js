@@ -11,12 +11,30 @@ export default {
     if (url.hostname === 'www.pixellabarcade.com') {
       return Response.redirect('https://pixellabarcade.com' + url.pathname, 301);
     }
+    const appFiles = new Map([
+      ['/games/rainfall/sw.js', 'application/javascript'],
+      ['/games/rainfall/app.webmanifest', 'application/manifest+json'],
+      ['/games/rainfall/icon192.png', 'image/png'],
+      ['/games/rainfall/icon512.png', 'image/png'],
+    ]);
+    if (appFiles.has(url.pathname)) {
+      const file = url.pathname.split('/').pop();
+      const asset = await fetch('https://grittymcduff.github.io/rainfall/pwa/' + file, { redirect: 'manual' });
+      if (asset.status !== 200) return new Response('Not found', { status: 404 });
+      const headers = new Headers({
+        'content-type': appFiles.get(url.pathname),
+        'cache-control': file === 'sw.js' ? 'no-cache' : 'public, max-age=300',
+        'x-content-type-options': 'nosniff',
+      });
+      if (file === 'sw.js') headers.set('Service-Worker-Allowed', '/games/rainfall');
+      return new Response(request.method === 'HEAD' ? null : asset.body, { headers });
+    }
     if (url.pathname === '/games/rainfall' || url.pathname === '/games/rainfall/') {
       if (request.method !== 'GET' && request.method !== 'HEAD') {
         return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } });
       }
       // Fetch the standalone build directly. The Pages index redirects to GitHub.
-      const game = await fetch('https://grittymcduff.github.io/rainfall/Rainfall-Resonance.html', {
+      const game = await fetch('https://grittymcduff.github.io/rainfall/Rainfall-Resonance.html?release=circuit', {
         redirect: 'manual',
         cf: { cacheEverything: true, cacheTtlByStatus: { '200': 300, '300-599': 0 } },
       });

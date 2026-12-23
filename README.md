@@ -15,3 +15,5 @@ The home Worker streams the standalone Rainfall build at https://pixellabarcade.
 [Crownwatch](https://pixellabarcade.com/games/crownwatch/) and its cover use a dedicated Cloudflare Workers Static Assets deployment named `pixellab-crownwatch`. Its routes for `/games/crownwatch*` and `/img/crownwatch.jpg*` take precedence over the home Worker. The Games card still lives in `landing/index.html`.
 
 To update the game or the cover, follow the deployment instructions in the Crownwatch repository. The copies in this branch are snapshots of the first arcade release. Keep the card URL stable for returning players.
+
+Rainfall's app manifest, install icons and service worker are served from its Pages pwa/ folder. The service worker handles only the Rainfall game URLs. Keep the game and its app files together when publishing a build. The online prototype runs only on loopback and has no production route.
