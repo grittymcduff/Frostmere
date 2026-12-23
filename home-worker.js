@@ -34,7 +34,7 @@ export default {
         return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } });
       }
       // Fetch the standalone build directly. The Pages index redirects to GitHub.
-      const game = await fetch('https://grittymcduff.github.io/rainfall/Rainfall-Resonance.html?release=original-ten', {
+      const game = await fetch('https://grittymcduff.github.io/rainfall/Rainfall-Resonance.html?release=illustrated', {
         redirect: 'manual',
         cf: { cacheEverything: true, cacheTtlByStatus: { '200': 300, '300-599': 0 } },
       });
