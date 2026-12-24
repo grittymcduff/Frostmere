@@ -1,6 +1,7 @@
 // Everything built from small blocks: houses, trees, bridges, the castle, the ruins and the people.
 import * as THREE from 'three';
 import { Vox, col, mix, mesh } from './voxel.js';
+import { arch } from './props.js';
 
 export const rng = s => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const STONE = mix('#8b8a86', '#7b7b7c', '#9a9890', '#6e6f73'), PALE = mix('#a9a69c', '#9d9a92', '#b4b0a4', '#94928d'), MOSS = mix('#5f8a38', '#4f7a30', '#6f9a40');
@@ -185,12 +186,12 @@ export function greatBridge(len, drop) { // runs along x at castle level, on tal
 
 const GLASS = col('#ffab42', 1), KEEP = mix('#a3a199', '#96948e', '#afaca2', '#8b8a87', '#9f9b90');
 export function castle() { // 1 m blocks; grid y=20 is the courtyard
-  const G = 20, v = new Vox(280, 268, 232), r = rng(77), flags = [];
+  const G = 20, v = new Vox(280, 268, 232), r = rng(77), flags = [], windows = [], slits = [];
   const wallf = () => KEEP(r()), leafy = () => MOSS(r());
   const tower = (x, z, y0, R, h, roof, flag) => {
     const top = y0 + h;
     for (let y = y0; y < top + 3; y++) { const q = y > top - 5 ? R + 1.6 : y < y0 + 5 ? R + 1 : R; for (let b = -14; b < 14; b++) for (let a = -14; a < 14; a++) { const d = Math.hypot(a + .5, b + .5); if (d < q && d > q - 3.2 && (y < top || ((Math.atan2(b, a) * R / 2 + 100 | 0) & 1))) v.set(x + a, y, z + b, y === top - 5 || y === y0 + 5 ? PALE(r()) : wallf()); if (d < q && y === top - 1) v.set(x + a, y, z + b, PALE(r())); } }
-    for (let y = y0 + 12; y < top - 9; y += 14) for (let k = 0; k < 4; k++) { const dx = [1, 0, -1, 0][k], dz = [0, 1, 0, -1][k]; for (let j = 0; j < 5; j++) for (let i = j < 4 ? -1 : 0; i < (j < 4 ? 1 : 1); i++) for (let q = -2; q <= 1; q++) { const X = x + dx * (R - 1 + q * .5) + (dz ? i : 0), Z = z + dz * (R - 1 + q * .5) + (dx ? i : 0); if (v.get(Math.floor(X), y + j, Math.floor(Z))) v.set(Math.floor(X), y + j, Math.floor(Z), GLASS); } }
+    for (let y = y0 + 12; y < top - 11; y += 14) for (let k = 0; k < 4; k++) { const dx = [1, 0, -1, 0][k], dz = [0, 1, 0, -1][k], o = n => (n > 0 ? R - 1 : n < 0 ? -R : 0), X = x + o(dx), Z = z + o(dz); let ok = true; for (let i = -2; i < 2; i++) for (const j of [0, 6]) if (v.get(X + dx + (dz ? i : 0), y + j, Z + dz + (dx ? i : 0))) ok = false; if (!ok) continue; for (let j = 0; j < 6; j++) for (let i = j < 5 ? -1 : 0; i < (j < 5 ? 1 : 0); i++) { v.set(X + (dz ? i : 0), y + j, Z + (dx ? i : 0), 0); v.set(X - dx + (dz ? i : 0), y + j, Z - dz + (dx ? i : 0), GLASS); } slits.push([x + dx * R, y, z + dz * R, 2, 6, Math.atan2(dx, dz)]); }
     for (let y = 0; y < roof; y++) { const q = (R - .4) * Math.pow(1 - y / roof, 1.12) + .5; for (let b = -14; b < 14; b++) for (let a = -14; a < 14; a++) { const d = Math.hypot(a + .5, b + .5); if (d < q && d > q - 3) v.set(x + a, top + y, z + b, TEAL(r())); } }
     v.box(x - .5, top + roof - 2, z - .5, x + .5, top + roof + 5, z + .5, GOLD); if (flag) flags.push([x, top + roof + 4, z]);
   };
@@ -199,9 +200,10 @@ export function castle() { // 1 m blocks; grid y=20 is the courtyard
     v.box(x0, y0, z0, x1, y0 + h, z1, (x, y) => (y === y0 + h - 4 ? PALE(r()) : wallf()));
     v.box(x0, y0 + h, z0, x1, y0 + h + 3, z1, (x, y, z) => { const e = ax ? z === z0 || z === z1 - 1 : x === x0 || x === x1 - 1, k = (ax ? x : z) % 4 < 2; return e && (y === y0 + h || k) ? PALE(r()) : undefined; });
     for (let k = (ax ? x0 : z0) + 12; k < (ax ? x1 : z1) - 6; k += 16) { for (const s of [-1, 1]) { const e = ax ? (s < 0 ? z0 - 2 : z1) : (s < 0 ? x0 - 2 : x1); if (ax) v.box(k, y0, e, k + 3, y0 + h - 8, e + 2, wallf); else v.box(e, y0, k, e + 2, y0 + h - 8, k + 3, wallf); }
-      if (ax) v.box(k + 8, y0 + h - 14, z0, k + 10, y0 + h - 8, z1, GLASS); else v.box(x0, y0 + h - 14, k + 8, x1, y0 + h - 8, k + 10, GLASS); }
+      { const y = y0 + h - 14; for (let j = 0; j < 5; j++) for (const i of [8, 9]) for (const [c, n] of ax ? [[z0, 1], [z1 - 1, -1]] : [[x0, 1], [x1 - 1, -1]]) { if (ax) { v.set(k + i, y + j, c, 0); v.set(k + i, y + j, c + n, GLASS); } else { v.set(c, y + j, k + i, 0); v.set(c + n, y + j, k + i, GLASS); } } if (ax) slits.push([k + 9, y, z0, 2, 6, Math.PI], [k + 9, y, z1, 2, 6, 0]); else slits.push([x0, y, k + 9, 2, 6, -Math.PI / 2], [x1, y, k + 9, 2, 6, Math.PI / 2]); } }
   };
-  const gothic = (x, y, z, w, h, ax) => { for (let j = 0; j < h; j++) { const q = j < h - w ? w / 2 : (w / 2) * (1 - (j - h + w) / w); for (let i = Math.floor(-q); i < Math.ceil(q); i++) { const c = i === 0 && w > 4 && j % 5 < 4 ? PALE(.4) : j % 7 === 6 ? PALE(.5) : GLASS; for (let t = 0; t < 2; t++) ax ? v.set(x + i, y + j, z - t, c) : v.set(x - t, y + j, z + i, c); } } };
+  // windows are cut into the wall; a finer model of frame, tracery and leaded glass fills each one
+  const gothic = (x, y, c, w, h, f) => { const n = f === 's' ? -1 : 1; for (let i = -w / 2; i < w / 2; i++) { const H = Math.round(arch(w, h, Math.abs(i + .5))); for (let j = 0; j < H; j++) { if (f === 's') { v.set(x + i, y + j, c, 0); v.set(x + i, y + j, c - 1, GLASS); } else { v.set(c, y + j, x + i, 0); v.set(c + 1, y + j, x + i, GLASS); } } } windows.push(f === 's' ? [x, y, c + 1, w, h, 0] : [c, y, x, w, h, -Math.PI / 2]); };
   const banner = (x, y, z, w, h) => { for (let i = 0; i < w; i++) { const e = Math.abs(i - (w - 1) / 2), b = Math.floor((w / 2 - e) * -1 + w / 2); for (let j = b; j < h; j++) { const q = e + Math.abs(j - h * .6) * .7; v.set(x + i, y + j, z, i === 0 || i === w - 1 || j === b || j === h - 1 || (q > w * .22 && q < w * .34) ? GOLD : BLUE(r())); } } };
   // rock footing, then three stacked wards
   v.box(8, 0, 8, 272, G, 224, () => STONE(r()));
@@ -211,18 +213,15 @@ export function castle() { // 1 m blocks; grid y=20 is the courtyard
   v.box(104, G + 30, 44, 250, G + 60, 160, (x, y, z) => (x < 108 || x > 245 || z < 48 || z > 155 || y > G + 58 ? wallf() : col('#77777a')));
   const parapet = (x0, z0, x1, z1, y) => v.box(x0, y, z0, x1, y + 2, z1, (x, Y, z) => ((x === x0 || x === x1 - 1 || z === z0 || z === z1 - 1) && (Y === y || (x + z) % 4 < 2) ? PALE(r()) : undefined));
   parapet(72, 34, 262, 186, G + 30); parapet(104, 44, 250, 160, G + 60); v.box(156, G + 61, 159, 198, G + 64, 160, 0);
-  for (let i = 0; i < 9; i++) { gothic(84 + i * 20, G + 7, 186, 6, 16, 1); gothic(116 + i * 16, G + 37, 160, 6, 16, 1); v.box(92 + i * 20, G, 186, 95 + i * 20, G + 24, 189, wallf); v.box(122 + i * 16, G + 30, 160, 125 + i * 16, G + 54, 163, wallf); }
-  for (let i = 0; i < 6; i++) { gothic(71, G + 8, 48 + i * 14, 5, 14, 0); }
-  // hanging gardens along the ledges
-  for (let i = 0; i < 260; i++) { const t = r(), up = r() < .5, x = up ? 110 + t * 134 : 78 + t * 178, z = up ? 175 + r() * 7 : 203 + r() * 11, y = up ? G + 30 : G; v.ball(x, y + 1, z, 1.4 + r() * 2.2, () => (r() < .08 ? col('#f0a030') : leafy()), .9); }
-  for (let i = 0; i < 70; i++) { let x = 74 + r() * 186 | 0, y = G + 30, n = 5 + r() * 16; for (let j = 0; j < n; j++) v.set(x + (r() * 2 | 0), y - j, 186, leafy()); }
+  for (let i = 0; i < 9; i++) { gothic(84 + i * 20, G + 7, 185, 6, 16, 's'); gothic(116 + i * 16, G + 37, 159, 6, 16, 's'); v.box(92 + i * 20, G, 186, 95 + i * 20, G + 24, 189, wallf); v.box(122 + i * 16, G + 30, 160, 125 + i * 16, G + 54, 163, wallf); }
+  for (let i = 0; i < 6; i++) { gothic(48 + i * 14, G + 8, 72, 6, 15, 'w'); }
   // the keep: a tall hall with a great window, flanked by spires
   const K = G + 60, kx0 = 138, kx1 = 214, kz0 = 62, kz1 = 124, kh = 46;
   v.box(kx0, K, kz0, kx1, K + kh, kz1, (x, y, z) => (x < kx0 + 4 || x > kx1 - 5 || z < kz0 + 4 || z > kz1 - 5 || y > K + kh - 3 ? wallf() : undefined));
   for (let i = 0; i < 34; i++) v.box(kx0 - 2 + i * 1.1, K + kh + i, kz0 - 2, kx1 + 2 - i * 1.1, K + kh + i + 1, kz1 + 2, (x, y, z) => (z < kz1 - 3 && z > kz0 + 2 ? (x < kx0 + 1 + i * 1.1 || x > kx1 - 2 - i * 1.1 ? TEAL(r()) : undefined) : z >= kz1 ? undefined : wallf()));
-  gothic(176, K + 20, kz1, 18, 48, 1); gothic(153, K + 10, kz1, 8, 28, 1); gothic(199, K + 10, kz1, 8, 28, 1);
-  v.box(170, K, kz1 - 6, 182, K + 15, kz1 + 1, (x, y) => (y < K + 11 || Math.abs(x - 175.5) < (K + 16 - y) ? 0 : undefined)); // open door
-  for (let i = 0; i < 4; i++) gothic(kx0, K + 12, 72 + i * 13, 6, 24, 0);
+  gothic(176, K + 20, kz1 - 1, 18, 44, 's'); gothic(154, K + 10, kz1 - 1, 8, 28, 's'); gothic(198, K + 10, kz1 - 1, 8, 28, 's');
+  for (let i = -6; i < 6; i++) v.box(176 + i, K, kz1 - 1, 177 + i, K + Math.round(arch(12, 14, Math.abs(i + .5))), kz1, 0); // the great door stands in here
+  for (let i = 0; i < 4; i++) gothic(73 + i * 13, K + 12, kx0, 6, 24, 'w');
   // stairs: courtyard to middle ward to upper ward
   for (const [x0, y0] of [[36, G], [100, G + 30]]) for (let i = 0; i < 60; i++) { v.box(x0 + i, y0, 134, x0 + i + 1, y0 + 34, 150, 0); v.box(x0 + i, y0 - 1, 134, x0 + i + 1, y0 + Math.floor(i / 2) + 1, 150, () => PALE(r())); for (const z of [133, 150]) if (y0 + i / 2 + 3 > y0) v.box(x0 + i, y0 - 1, z, x0 + i + 1, y0 + i / 2 + 3, z + 1, wallf); }
   v.box(94, G + 30, 134, 101, G + 34, 150, 0); v.box(158, G + 60, 133, 166, G + 64, 151, 0);
@@ -234,12 +233,12 @@ export function castle() { // 1 m blocks; grid y=20 is the courtyard
     [138, 122, K, 8, 66, 44, 1], [214, 122, K, 8, 66, 44, 1], [138, 64, K, 8, 74, 44, 0], [214, 64, K, 8, 74, 44, 0], [176, 92, K + 30, 10, 74, 56, 1]]) tower(x, z, y, R, h, rf, f);
   // west gate, facing the great bridge (grid z=145)
   tower(12, 130, G, 9, 48, 32, 1); tower(12, 160, G, 9, 48, 32, 1);
-  v.box(4, G, 138, 18, G + 40, 152, wallf); v.box(0, G, 139, 24, G + 18, 151, (x, y, z) => (y < G + 13 || Math.abs(z - 144.5) < G + 18 - y ? 0 : undefined)); gothic(4, G + 24, 145, 5, 12, 0); v.box(4, G - 1, 139, 24, G, 151, () => PALE(r()));
+  v.box(4, G, 138, 18, G + 40, 152, wallf); v.box(0, G, 139, 24, G + 18, 151, (x, y, z) => (y < G + 13 || Math.abs(z - 144.5) < G + 18 - y ? 0 : undefined)); gothic(145, G + 24, 4, 6, 12, 'w'); v.box(4, G - 1, 139, 24, G, 151, () => PALE(r()));
   v.box(0, G - 8, 137, 9, G, 153, () => PALE(r()));
   // great banners on the front
   banner(128, G + 2, 224, 14, 24); banner(218, G + 2, 224, 14, 24); banner(50, G + 2, 224, 14, 24); banner(140, G + 33, 163, 9, 22); banner(204, G + 33, 163, 9, 22);
   for (let x = 24; x < 262; x += 24) v.box(x, G + 25, 224, x + 2, G + 28, 226, col('#ffb84d', 1));
-  return { vox: v, size: 1.3, origin: [140, G, 116], flags, G };
+  return { vox: v, size: 1.3, origin: [140, G, 116], flags, windows, slits, G };
 }
 export function ruins() { // a broken ring with old light still running through it
   const v = new Vox(100, 104, 18), r = rng(41), Cy = col('#41f0e0', 1), bits = [];
@@ -261,7 +260,7 @@ export function wheel() {
 const S = .05, SKIN = mix('#e0a982', '#d79d76'), BOOT = mix('#4a3324', '#3e2a1e');
 const part = (x, y, z, org, f) => { const v = new Vox(x, y, z); f(v); return mesh(v, S, org); };
 export function humanParts(o) {
-  const r = rng(o.seed ?? 1), C = mix(...o.coat), T = mix(...o.trim), P = mix(...o.pants), H = mix(...o.hair), c = () => C(r()), t = () => T(r()), p = () => P(r()), h = () => H(r()), s = () => SKIN(r());
+  const r = rng(o.seed ?? 1), C = mix(...o.coat), T = mix(...o.trim), P = mix(...o.pants), H = mix(...o.hair), c = () => C(r()), t = () => T(r()), p = () => P(r()), h = () => H(r()), s = () => (o.skin ? col(o.skin) : SKIN(r()));
   const g = {};
   g.torso = part(11, 13, 7, [5.5, 0, 3.5], v => { v.box(0, 0, 0, 11, 13, 7, c); v.box(5, 0, 6, 6, 13, 7, t); v.box(0, 0, 0, 11, 2, 7, () => BOOT(r())); v.box(4, 0, 6, 7, 2, 7, GOLD); v.box(1, 12, 1, 10, 13, 6, t); });
   g.skirt = part(12, 7, 3, [6, 7, 1.5], v => { v.box(0, 0, 0, 12, 7, 3, c); v.box(0, 0, 0, 12, 1, 3, t); });
@@ -295,7 +294,7 @@ export function dogParts() {
   g.tail = p(3, 5, 3, [1.5, 0, 1.5], v => v.box(0, 0, 0, 3, 5, 3, t)); g.tailDark = p(2, 5, 2, [1, 0, 1], v => v.box(0, 0, 0, 2, 5, 2, k)); g.tailTip = p(2, 5, 2, [1, 0, 1], v => v.box(0, 0, 0, 2, 5, 2, w)); return g;
 }
 // A painted shop board with block letters and a paw print at each end
-const FONT = { ' ': '00 00 00 00 00 00 00', F: '11111 10000 10000 11110 10000 10000 10000', G: '01111 10000 10000 10011 10001 10001 01111', M: '10001 11011 10101 10101 10001 10001 10001', C: '01110 10001 10000 10000 10000 10001 01110', H: '10001 10001 10001 11111 10001 10001 10001', A: '01110 10001 10001 11111 10001 10001 10001', R: '11110 10001 10001 11110 10100 10010 10001', L: '10000 10000 10000 10000 10000 10000 11111', I: '111 010 010 010 010 010 111', E: '11111 10000 10000 11110 10000 10000 11111', S: '01111 10000 10000 01110 00001 00001 11110', O: '01110 10001 10001 10001 10001 10001 01110', W: '10001 10001 10001 10101 10101 11011 10001', N: '10001 11001 10101 10101 10011 10001 10001', T: '11111 00100 00100 00100 00100 00100 00100', "'": '1 1 0 0 0 0 0' };
+const FONT = { K: '10001 10010 10100 11000 10100 10010 10001', P: '11110 10001 10001 11110 10000 10000 10000', U: '10001 10001 10001 10001 10001 10001 01110', ' ': '00 00 00 00 00 00 00', F: '11111 10000 10000 11110 10000 10000 10000', G: '01111 10000 10000 10011 10001 10001 01111', M: '10001 11011 10101 10101 10001 10001 10001', C: '01110 10001 10000 10000 10000 10001 01110', H: '10001 10001 10001 11111 10001 10001 10001', A: '01110 10001 10001 11111 10001 10001 10001', R: '11110 10001 10001 11110 10100 10010 10001', L: '10000 10000 10000 10000 10000 10000 11111', I: '111 010 010 010 010 010 111', E: '11111 10000 10000 11110 10000 10000 11111', S: '01111 10000 10000 01110 00001 00001 11110', O: '01110 10001 10001 10001 10001 10001 01110', W: '10001 10001 10001 10101 10101 11011 10001', N: '10001 11001 10101 10101 10011 10001 10001', T: '11111 00100 00100 00100 00100 00100 00100', "'": '1 1 0 0 0 0 0' };
 const PAW = '0100010 0101010 0001000 1000001 0011100 0111110 0110110';
 export function shopSign(text, plain) { // plain: a bare wooden trail sign
   const rows = [...(plain ? [] : [PAW]), ...[...text].map(c => FONT[c]), ...(plain ? [] : [PAW])].map(g => g.split(' ')), w = rows.reduce((a, g) => a + g[0].length + 1, 3) + 4, v = new Vox(w + 2, 15, 4), r = rng(21);
