@@ -72,10 +72,12 @@ export function water(core) {
 }
 // A fall is a ribbon that follows the rock from its lip to where it lands
 const fallMat = () => new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uT: clock, ...env },
-  vertexShader: 'varying vec3 w; varying vec2 u; void main(){ u = uv; vec4 p = modelMatrix * vec4(position,1.); w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }',
+  vertexShader: `varying vec3 w; varying vec2 u; void main(){ u = uv; vec4 p = modelMatrix * vec4(position,1.); w = p.xyz; vec4 v = viewMatrix * p; gl_Position = projectionMatrix * v;
+    // far rock is drawn in coarser and coarser steps that would jut through the water, so the fall's depth moves toward the eye with distance
+    float d = length(v.xyz); vec4 q = projectionMatrix * vec4(v.xyz * (1. - max(0., d - 50.) * .07 / d), 1.); gl_Position.z = q.z / q.w * gl_Position.w; }`,
   fragmentShader: `varying vec3 w; varying vec2 u; uniform float uT, uDay; ${AIR} ${NOISE}
   void main(){ float x = floor(u.x * 1.4), y = floor((u.y - uT * (15. + h2(vec2(x, 3.)) * 9.)) * .55);
-    float n = h2(vec2(x, y)), m = vn(vec2(u.x * .9, (u.y - uT * 13.) * .10)); if (h2(vec2(floor(u.x * 1.4), floor(u.y * .4))) > .93) discard;
+    float n = h2(vec2(x, y)), m = vn(vec2(u.x * .9, (u.y - uT * 13.) * .10)); if (distance(w, cameraPosition) < 220. && h2(vec2(floor(u.x * 1.4), floor(u.y * .4))) > .93 + .07 * smoothstep(90., 220., distance(w, cameraPosition))) discard;
     vec3 c = mix(vec3(.34,.62,.78), vec3(1.02,1.06,1.1), clamp(m * .9 + n * .5 - .1, 0., 1.)) * mix(.16, 1., uDay);
     gl_FragColor = vec4(atmos(c, w, cameraPosition), 1.); }` });
 export function falls(core, list) {
