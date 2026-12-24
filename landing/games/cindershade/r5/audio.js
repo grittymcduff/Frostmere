@@ -1,0 +1,48 @@
+// Sound: heavy pre-rendered hits, looping beds, and Rebulock's voice. The recordings are in sounds.js.
+import { G, clamp, rr, R, damp } from './core.js';
+const VOX = { wake: 1, q: 3, e: 3, r: 2, f: 3, x: 2, beam: 2, ruin: 2, low: 1, dead: 1, kill: 1, boss: 1, win: 1, idle: 2, dragon: 2, storm: 1, night: 1, duel: 1 };
+const FX = 'boomS0 boomS1 boomS2 boomM0 boomM1 boomM2 boomL0 boomL1 thunder0 thunder1 thunder2 thud0 thud1 thud2 crumble0 crumble1 crumble2 iron0 iron1 iron2 iron3 bolt0 bolt1 bolt2 swing charge fall ghost soul roar hurt foot drum horn crack0 crack1 crack2 grit0 grit1 grit2 ring0 ring1 ring2 siz0 siz1 siz2 shriek breath flap L_beam L_maw L_wind L_drone L_rain'.split(' ');
+const names = [...FX, ...Object.entries(VOX).flatMap(([k, n]) => Array.from({ length: n }, (_, i) => `v_${k}${i + 1}`))], raw = {}, buf = {};
+let volume = .7; try { const v = parseFloat(localStorage.getItem('cs-vol')); if (v >= 0 && v <= 1) volume = v; } catch { }
+const level = () => muted ? 0 : Math.pow(volume, 1.3); // .7 is the normal setting
+let c, master, room, fx, bed, vox, duck = 0, muted = false, live = 0, loops = null, last = {}, drumT = 0, beat = 0, vEnd = 0, vLast = {}, fightWas = 0, idleT = 45;
+const pack = import('./sounds.js').then(m => m.SOUNDS).catch(() => ({}));
+for (const n of names) raw[n] = pack.then(S => { if (!S[n]) return null; const b = atob(S[n]), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; });
+const lim = (k, s) => { const t = c.currentTime; if (last[k] !== undefined && t - last[k] < s) return false; last[k] = t; return true; };
+const at = p => { if (!p || !G.player) return { v: 1, pan: 0, d: 0 }; const dx = p.x - G.player.p.x, dz = p.z - G.player.p.z, d = Math.hypot(dx, dz), y = G.yaw || 0; return { v: 1 / (1 + d * .016), pan: clamp((dx * Math.cos(y) - dz * Math.sin(y)) / (d + 9), -.75, .75), d }; };
+function play(n, vol = 1, o = {}) {
+  const b = buf[n]; if (!c || !b || c.state !== 'running' || (live > 30 && vol < .5)) return null; const s = c.createBufferSource(); s.buffer = b; s.playbackRate.value = (o.rate || 1) * (o.exact ? 1 : rr(.9, 1.06)); const g = c.createGain(); g.gain.value = vol; let h = s;
+  if (o.d > 25) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = Math.max(420, 9000 * Math.exp(-o.d * .011)); h.connect(f); h = f; } if (o.pan) { const p = c.createStereoPanner(); p.pan.value = o.pan; h.connect(p); h = p; }
+  h.connect(g).connect(o.bus || fx); let e = null; if (o.echo) { e = c.createGain(); e.gain.value = o.echo; g.connect(e).connect(room); } live++; s.onended = () => { live--; g.disconnect(); e?.disconnect(); }; s.start(c.currentTime + (o.wait || 0)); return s;
+}
+const hit = (n, k, p, vol, o = {}) => { const a = at(p); return play(n + (k ? R() * k | 0 : ''), vol * a.v, { pan: a.pan, d: a.d, wait: Math.min(a.d / 340, 1.1), ...o }); };
+export const audio = {
+  start() {
+    if (c) { c.resume(); return; } try { c = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); } catch { return; } c.resume?.();
+    const dyn = (th, ra, kn, at, re) => { const q = c.createDynamicsCompressor(); q.threshold.value = th; q.ratio.value = ra; q.knee.value = kn; q.attack.value = at; q.release.value = re; return q; }, eq = (type, f, g, q = .7) => { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; b.gain.value = g; b.Q.value = q; return b; }, gain = v => { const g = c.createGain(); g.gain.value = v; return g; };
+    // Hits are levelled on their own, so they no longer squash the voice or the wind. Rumble too low to hear is cut, and the muddy middle is dipped.
+    const glue = dyn(-16, 3, 10, .018, .2), limit = dyn(-3, 18, 2, .002, .12), sum = gain(2); master = gain(level()); fx = gain(.62); bed = gain(.68); vox = gain(1);
+    const lo = eq('highpass', 34, 0), mud = eq('peaking', 210, -4, .8), air = eq('highshelf', 3200, 3); fx.connect(lo).connect(mud).connect(air).connect(glue).connect(sum); bed.connect(sum); const vm = eq('peaking', 190, -3.5, .8), vp = eq('peaking', 2400, 4.5, .8); vox.connect(vm).connect(vp).connect(sum); sum.connect(limit).connect(master).connect(c.destination);
+    // The valley answers: a soft, dark echo off the hills
+    const n = c.sampleRate * 2.4 | 0, ir = c.createBuffer(2, n, c.sampleRate); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let z = 0; for (let i = 0; i < n; i++) { const t = i / c.sampleRate; z += ((R() * 2 - 1) - z) * (.5 * Math.exp(-t * 2.2) + .05); d[i] = t < .035 ? 0 : z * Math.exp(-t * 2.6); } } const hall = c.createConvolver(); hall.buffer = ir; room = gain(1); const wet = gain(.5), rh = eq('highpass', 160, 0); room.connect(rh).connect(hall).connect(wet).connect(sum); const vr = gain(.12); vox.connect(vr).connect(room);
+    for (const n of names) raw[n].then(a => a && c.decodeAudioData(a, b => { buf[n] = b; if (n[0] === 'L') this.loop(n); if (n === 'v_wake1') setTimeout(() => this.speak('wake', 1), 1400); }, () => { }));
+  },
+  loop(n) { loops = loops || {}; const s = c.createBufferSource(), g = c.createGain(), d = buf[n].duration; s.buffer = buf[n]; s.loop = true; s.loopStart = d * .25; s.loopEnd = d * .25 + { L_beam: 4, L_maw: 4, L_wind: 8, L_drone: 16, L_rain: 8 }[n]; g.gain.value = 0; s.connect(g).connect(n === 'L_wind' || n === 'L_drone' || n === 'L_rain' ? bed : fx); s.start(0, s.loopStart); loops[n] = { s, g }; },
+  // Rebulock mutters. chance is 0..1; he never talks over himself.
+  speak(k, chance = 1, force = false) { if (!c || R() > chance || (c.currentTime < vEnd && !force)) return false; let i = 1 + (R() * VOX[k] | 0); if (VOX[k] > 1 && i === vLast[k]) i = i % VOX[k] + 1; const s = play(`v_${k}${i}`, 1, { bus: vox, exact: true }); if (!s) return false; vLast[k] = i; vEnd = c.currentTime + s.buffer.duration + .7; duck = Math.max(duck, .3); idleT = rr(40, 75); return true; },
+  mute() { muted = !muted; if (master) master.gain.value = level(); return muted; }, get volume() { return volume; }, set volume(v) { volume = clamp(v); if (volume > 0) muted = false; if (master) master.gain.setTargetAtTime(level(), c.currentTime, .03); try { localStorage.setItem('cs-vol', String(volume)); } catch { } }, suspend() { c?.suspend(); }, resume() { c?.resume(); },
+  boom(p, s = 1) { if (!c) return; const t = s < .45 ? 'boomS' : s < 1.05 ? 'boomM' : 'boomL'; if (!lim(t, .06)) return; hit(t, t === 'boomL' ? 2 : 3, p, s < .45 ? .46 : s < 1.05 ? .85 : 1.2, { rate: s < .45 ? 1 : .94, echo: s < .45 ? .12 : s < 1.05 ? .3 : .5 }); hit('crack', 3, p, s < .45 ? .24 : s < 1.05 ? .5 : .7, { rate: s < .45 ? rr(1, 1.25) : s < 1.05 ? rr(.8, .95) : rr(.6, .72), echo: .3 }); if (s >= .45) hit('grit', 3, p, s < 1.05 ? .28 : .5, { rate: s < 1.05 ? 1 : .82 }); if (s > .9) { hit('crumble', 3, p, .5, { wait: .45 }); const a = at(p); duck = Math.max(duck, .75 * a.v); } },
+  thud(p, s = .5) { if (c && lim('t', .07)) hit('thud', 3, p, Math.min(1.1, .35 + s * .6), { rate: s > 1 ? .72 : 1 }); }, crumble(p) { if (c && lim('c', .22)) { hit('crumble', 3, p, .55); hit('grit', 3, p, .34); } },
+  boltAt(p) { if (c) { hit('bolt', 3, p, .36); hit('siz', 3, p, .3); } }, bolt() { if (c) { play('bolt' + (R() * 3 | 0), .34, { rate: rr(.92, 1.12) }); play('siz' + (R() * 3 | 0), .26, { rate: rr(.85, 1.15), pan: rr(-.15, .15) }); } }, thunder(p) { if (!c) return; hit('thunder', 3, p, .95, { echo: .55 }); hit('crack', 3, p, .75, { rate: rr(1, 1.2), echo: .4 }); duck = Math.max(duck, .5); },
+  clank(p) { if (c && lim('k', .07)) { hit('iron', 4, p, .36); hit('ring', 3, p, .26, { rate: rr(.8, 1.2), echo: .15 }); } }, swing(p) { if (c && lim('w', .05)) hit('swing', 0, p, .5); }, pale(p) { if (c && lim('p', .3)) hit('ghost', 0, p, .4, { rate: rr(.7, 1) }); },
+  roar(p) { if (c && lim('r', .9)) hit('roar', 0, p, 1, { rate: .85, echo: .35 }); }, rise(d = 1) { if (c) play('charge', .45, { rate: 1.25 / d, exact: true }); }, fall() { if (c) play('fall', .75, { rate: 1.1, exact: true }); }, horn() { if (c && lim('h', 20)) play('horn', .34, { exact: true, echo: .4 }); },
+  shriek(p) { if (c && lim('sh', 1.5)) { hit('shriek', 0, p, 1, { echo: .5 }); duck = Math.max(duck, .4); } }, breath(p) { if (c && lim('br', .8)) hit('breath', 0, p, .95); }, flap(p) { if (c && lim('fl', .2)) hit('flap', 0, p, .8); },
+  hurt() { if (c && lim('u', .1)) play('hurt', .6); }, soul() { if (c && lim('s', .12)) play('soul', .3); }, foot() { if (c) play('foot', .22); },
+  update(dt, st) {
+    if (!c || c.state !== 'running') return; const t = c.currentTime, set = (n, v, k = .08, r) => { const l = loops?.[n]; if (!l) return; l.g.gain.setTargetAtTime(v, t, k); if (r) l.s.playbackRate.setTargetAtTime(r, t, .1); }; duck = damp(duck, 0, 1.6, dt); bed.gain.setTargetAtTime(.68 * (1 - duck), t, .05); fx.gain.setTargetAtTime(t < vEnd - .7 ? .47 : .62, t, .09);
+    set('L_wind', .3 + st.speed * .022, .3, .8 + st.speed * .016); set('L_beam', st.beam * .5, .03, .92 + .06 * Math.sin(t * 7)); set('L_maw', Math.min(1, st.hole) * .7, .06, .8 + st.hole * .25); set('L_drone', .42 + st.fight * .4, 1); set('L_rain', (G.wet || 0) * .55, .4);
+    if (st.fight > .45 && fightWas <= .45) this.horn(); fightWas = st.fight > .45 ? 1 : st.fight < .1 ? 0 : fightWas; drumT -= dt; if (st.fight > .3 && drumT <= 0) { drumT = .31; const b = beat++ % 16; const v = { 0: 1, 3: .5, 6: .75, 8: .9, 11: .5, 12: .6, 14: .8, 15: .5 }[b]; if (v) play('drum', v * (.35 + st.fight * .35), { bus: bed, rate: b % 8 ? 1.12 : .92, exact: true }); }
+    if (st.fight < .1 && (idleT -= dt) < 0) { idleT = rr(45, 80); this.speak('idle'); }
+  }
+};
+G.audio = audio;
