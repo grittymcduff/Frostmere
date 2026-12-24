@@ -48,7 +48,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #boss{position:absolute;left:50%;top:max(16px,env(safe-area-inset-top));transform:translateX(-50%);width:min(420px,58vw);text-align:center;font-weight:700;display:none} #boss.on{display:block} #boss div{height:10px;margin-top:6px;background:rgba(16,32,79,.7)} #boss i{display:block;height:100%;background:#ffcf6a}
 #drill{position:absolute;left:50%;top:22%;transform:translateX(-50%);font:700 44px/1 "Grenze Gotisch",Georgia,serif;opacity:0}
 #attack{background:#7a2430} .opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px} .opts button,#stones button{min-height:44px;padding:0 14px;font-size:16px} #stones div{display:flex;flex-direction:column;gap:10px}
-#online{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(8,12,34,.72);z-index:5;padding:16px} #online.on{display:flex} #online>div{background:var(--deep);border:2px solid var(--gold);padding:22px 24px;width:min(460px,94vw);max-height:92vh;overflow:auto} #online h2{font:700 34px/1.1 "Grenze Gotisch",Georgia,serif;color:var(--gold);margin-bottom:8px} #online p{margin:8px 0} #online input{font:700 24px/1 "Alegreya Sans",sans-serif;letter-spacing:.16em;text-transform:uppercase;width:9em;max-width:100%;height:52px;padding:0 12px;background:#fff6e2;color:#10204f;border:2px solid var(--gold);-webkit-user-select:text;user-select:text} #code{font:700 46px/1.2 "Alegreya Sans",sans-serif;letter-spacing:.14em;color:var(--gold);-webkit-user-select:text;user-select:text} #online button:disabled{opacity:.5} .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0} #onmsg{min-height:1.5em;font-weight:700}
+#online,.over{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(8,12,34,.72);z-index:7;padding:16px} .over{z-index:6} #saves{z-index:7} #online.on,.over.on{display:flex} #online>div,.over>div{background:var(--deep);border:2px solid var(--gold);padding:22px 24px;width:min(460px,94vw);max-height:92vh;overflow:auto} #online h2,.over h2{font:700 34px/1.1 "Grenze Gotisch",Georgia,serif;color:var(--gold);margin-bottom:8px} #online p,.over p{margin:8px 0} .over .col{display:flex;flex-direction:column;gap:10px;margin:14px 0} .over .col button{width:100%;text-align:left} .over button:disabled{opacity:.45;cursor:default} .over h3{font:700 18px/1.3 "Alegreya Sans",sans-serif;margin-top:14px} .over>div{touch-action:pan-y;overscroll-behavior:contain} #slots button{min-height:64px;padding:10px 18px} #slots b{display:block;font-size:19px;line-height:1.25} #slots span{display:block;margin-top:4px;font-weight:500;line-height:1.3} @media(max-height:480px){#pause>div{width:min(760px,94vw)} #pause .col{flex-direction:row;flex-wrap:wrap} #pause .col button{width:auto;flex:1 1 150px} #saves>div{width:min(760px,94vw)} #slots{flex-direction:row!important} #slots button{flex:1 1 0;width:auto;align-self:stretch}} #online input{font:700 24px/1 "Alegreya Sans",sans-serif;letter-spacing:.16em;text-transform:uppercase;width:9em;max-width:100%;height:52px;padding:0 12px;background:#fff6e2;color:#10204f;border:2px solid var(--gold);-webkit-user-select:text;user-select:text} #code{font:700 46px/1.2 "Alegreya Sans",sans-serif;letter-spacing:.14em;color:var(--gold);-webkit-user-select:text;user-select:text} #online button:disabled{opacity:.5} .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0} #onmsg{min-height:1.5em;font-weight:700}
 #fade{position:absolute;inset:0;background:#05060c;opacity:0;transition:opacity .34s;pointer-events:none} #fade.on{opacity:1}
 .page{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);display:none;width:min(560px,90vw);max-height:78vh;overflow:auto;background:var(--deep);border:2px solid var(--gold);padding:22px 24px;pointer-events:auto;font-size:18px;touch-action:pan-y}
 .page.on{display:block} .page b{display:block;font:700 34px/1.1 "Grenze Gotisch",Georgia,serif;margin-bottom:10px;color:var(--gold)} .page h2{font:700 18px/1.3 "Alegreya Sans",sans-serif;margin:14px 0 4px} .page ul{padding-left:20px} .page li{margin:5px 0} .page small{display:block;margin-top:14px;font-size:15px}
@@ -56,7 +56,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #card{inset:0;left:0;top:0;transform:none;width:100%;max-height:none;border:0;background:rgba(8,12,34,.78);text-align:center;padding:18vh 24px} #card b{font-size:clamp(48px,9vw,92px);color:var(--ink)} #card p{max-width:36ch;margin:14px auto}
 #menu,#slab{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);display:none;flex-direction:column;gap:10px;background:var(--deep);border:2px solid var(--gold);padding:18px;pointer-events:auto;width:min(320px,86vw)}
 #menu.on{display:flex} #slab.on{display:flex;flex-direction:row;justify-content:center;gap:22px;pointer-events:none;top:32%} #slab canvas{width:72px;height:72px;image-rendering:pixelated}
-#sound{position:absolute;top:max(14px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));pointer-events:auto;font-size:15px;min-height:44px;padding:0 14px;opacity:.8}
+#mbtn{position:absolute;top:max(14px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));pointer-events:auto;font-size:15px;min-height:44px;padding:0 14px;opacity:.8}
 body:not(.touch) #btns{flex-direction:column;align-items:flex-end;flex-wrap:nowrap}
 body.touch #say{bottom:max(240px,31%)} body.touch #act{bottom:max(320px,42%)} @media(max-height:480px){body.touch #say{bottom:8%;width:46vw} body.touch #act{bottom:50%;left:34%} body.touch #say{left:32%} body.touch #btns{max-width:330px}}
 [hidden]{display:none!important}
@@ -65,6 +65,7 @@ body.touch #keys{display:none} body:not(.touch) #jump{display:none}
 @media(max-height:480px){#title p{display:none}#title{gap:8px}}
 @media(prefers-reduced-motion:reduce){#hud,#place{transition:none}}
 @media (max-width:560px) and (orientation:portrait){#road{left:16px;right:auto;transform:none;width:calc(100vw - 150px);text-align:left} #hearts{top:calc(max(18px,env(safe-area-inset-top)) + 58px)} #boss{top:96px;width:calc(100vw - 40px)}}
+.mouse,.thumb{display:none} body.touch .thumb,body:not(.touch) .mouse{display:block}
 </style>
 </head>
 <body>
@@ -76,18 +77,18 @@ body.touch #keys{display:none} body:not(.touch) #jump{display:none}
   <div id="place" class="shade" aria-live="polite"></div>
   <div id="bars"></div>
   <div id="toast" class="shade" aria-live="polite"><b></b><span></span></div>
-  <div id="journal" class="page"><b>Journal</b><ul></ul><h2>Jobs and favors</h2><ul></ul><p></p><div class="opts"><button id="ofight"></button><button id="oq"></button><button id="ofull"></button></div><small id="onote"></small><small>Tap or press J to close</small></div>
+  <div id="journal" class="page"><b>Journal</b><ul></ul><h2>Jobs and favors</h2><ul></ul><p></p><small>Tap or press J to close</small></div>
   <div id="stones" class="page"><b>Step through to</b><div></div><small>Tap here to stay</small></div>
   <div id="book" class="page"><b></b><p></p><small>Tap to close</small></div>
   <div id="card" class="page shade"><b>The bell is answered</b><p>The gates remember their song, and the river is quiet. The road home goes through Bellwater, and nobody is in a hurry.</p><p>For Brady, and for Charlie.</p><small>Tap to keep wandering</small></div>
   <div id="say" class="shade" aria-live="polite"><span id="who"></span><span id="words"></span></div>
-  <div id="keys" class="shade">W A S D to move, drag to look, Shift to run, Space to jump<br>E to use, Q to switch, F to send Charlie looking, R to follow a road, J for the journal<br>X or click to swing, H for your horse, C to dive</div>
+  <div id="keys" class="shade">W A S D to move, drag to look, Shift to run, Space to jump<br>E to use, Q to switch, F to send Charlie looking, R to follow a road, J for the journal<br>X or click to swing, H for your horse, C to dive, Esc for the menu</div>
   <button id="act" hidden><kbd>E</kbd><span></span></button>
   <div id="slab" aria-label="Mountain, sun, eye"></div>
   <div id="menu"><b>Follow the road to</b><button data-to="market">Market Square</button><button data-to="mill">The watermill</button><button data-to="ring">The Ancient Ring</button><button data-to="cave">The cave on the King's Road</button><button data-to="bridge">The Great Bridge</button><button data-to="castle">Crownwatch Castle</button><button data-to="cabin">The cabin</button></div>
   <div id="fade"></div>
   <div id="btns"><button id="jbtn">Journal</button><button id="find">Find it, Charlie</button><button id="swap">Play as Dad</button><button id="horse" hidden>Horse</button><button id="dive" hidden>Dive</button><button id="attack" hidden>Swing</button><button id="jump">Jump</button><button id="run" aria-pressed="false">Run</button><button id="auto" aria-pressed="false">Follow the road</button></div>
-  <button id="sound">Sound on</button>
+  <button id="mbtn">Menu</button><button id="sound" hidden>Sound on</button>
   <div id="stick"><i></i></div>
 </div>
 <div id="title">
@@ -95,8 +96,15 @@ body.touch #keys{display:none} body:not(.touch) #jump{display:none}
   <p class="shade">One story, two travelers and Charlie. Something is ringing under Crownwatch. Pass the controls between you.</p>
   <div id="bar" role="progressbar" aria-label="Building the world"><i></i></div>
   <button id="go" hidden>Wake up</button>
-  <div class="row"><button id="new" hidden>Start over</button><button id="with" hidden>Play together on two devices</button></div>
+  <div class="row"><button id="new" hidden>Start over</button><button id="loadb" hidden>Load a game</button><button id="with" hidden>Play together on two devices</button><button id="tarc" hidden>Back to the arcade</button></div>
 </div>
+<div id="pause" class="over"><div role="dialog" aria-modal="true" aria-labelledby="ph">
+  <h2 id="ph">Paused</h2><p id="pinfo" role="status"></p>
+  <div class="col"><button id="pgo">Keep playing</button><button id="psave">Save game</button><button id="pjour">Journal</button><button id="ptog">Invite a second player</button></div>
+  <div class="opts"><button id="psound">Sound on</button><button id="ofight"></button><button id="oq"></button><button id="ofull"></button></div><small id="onote" role="status"></small>
+  <div class="col"><button id="pquit">Save and quit to the title</button><button id="parc" hidden>Save and exit to the arcade</button></div>
+  <h3>Controls</h3><p class="mouse">W A S D to move, drag to look, Shift to run, Space to jump, E to use, Q to switch, F for Charlie, R to follow a road, J for the journal, X or click to swing, H for your horse, C to dive, Esc or P for this menu.</p><p class="thumb">Left side of the screen walks, and a full push runs. Drag the right side to look. The buttons do the rest.</p></div></div>
+<div id="saves" class="over"><div role="dialog" aria-modal="true" aria-labelledby="sh"><h2 id="sh">Save your game</h2><p id="snote" role="status"></p><div id="slots" class="col"></div><div class="row"><button id="sx">Back</button></div></div></div>
 <div id="online"><div role="dialog" aria-label="Play together">
   <h2>Play together</h2><p>One of you is Dad, the other is Brady, each on your own screen. The code is private and only works while the game is open.</p>
   <div class="row"><button id="host">Start a shared game</button></div>
@@ -107,6 +115,6 @@ body.touch #keys{display:none} body:not(.touch) #jump{display:none}
 <div id="err" role="alert"></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
 <script>addEventListener('error',e=>{if(e.target&&e.target.tagName==='LINK')return;const b=document.getElementById('err');b.style.display='block';b.textContent='The world could not be drawn: '+(e.message||'a file did not load')+'. Try reloading.'},true)</script>
-<script type="module" src="r6/main.js"></script>
+<script type="module" src="r7/main.js"></script>
 </body>
 </html>

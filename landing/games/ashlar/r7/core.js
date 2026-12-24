@@ -134,15 +134,15 @@ export function makeCore() {
   };
   const roadD = (x, z) => field(fRoad, x, z, 99), rivD = (x, z) => field(fRiv, x, z, 99);
 
-  // Marks left by what was built: [x, z, half width, half depth, y, kind]. 1 = house, 2 = stepping path, 3 = tree, 4 = great walls, 5 = level pad only
-  const marks = new Map(), M0 = { w: 99, y: 0, p: 99, t: 99 }, mk = (i, j) => i * 8192 + j;
+  // Marks left by what was built: [x, z, half width, half depth, y, kind]. 1 = house, 2 = stepping path, 3 = tree, 4 = great walls, 5 = level pad only, 6 = channel cut down to the river bed
+  const marks = new Map(), M0 = { w: 99, y: 0, p: 99, t: 99, f: 99, fy: 0, c: 99 }, mk = (i, j) => i * 8192 + j;
   const stamp = list => { for (const s of list) { const r = s[5] === 2 || s[5] === 3 ? 2 : 4; for (let i = floor((s[0] - s[2] - r) / 16); i <= floor((s[0] + s[2] + r) / 16); i++) for (let j = floor((s[1] - s[3] - r) / 16); j <= floor((s[1] + s[3] + r) / 16); j++) { const k = mk(i, j); marks.has(k) ? marks.get(k).push(s) : marks.set(k, [s]); } } };
   const mark = (x, z) => {
-    M0.w = M0.p = M0.t = 99; const l = marks.get(mk(floor(x / 16), floor(z / 16))); if (!l) return M0;
+    M0.w = M0.p = M0.t = M0.f = M0.c = 99; const l = marks.get(mk(floor(x / 16), floor(z / 16))); if (!l) return M0;
     for (const s of l) {
       const dx = abs(x - s[0]) - s[2], dz = abs(z - s[1]) - s[3], k = s[5];
       if (k === 2 || k === 3) { const d = hypot(x - s[0], z - s[1]) - s[2]; if (k === 2) { if (d < M0.p) M0.p = d; } else if (d < M0.t) M0.t = d; }
-      else { const d = dx > 0 && dz > 0 ? hypot(dx, dz) : max(dx, dz); if (d < M0.w) { M0.w = d; M0.y = s[4]; M0.k = k; } }
+      else { const d = dx > 0 && dz > 0 ? hypot(dx, dz) : max(dx, dz); if (k === 6) { if (d < M0.c) M0.c = d; } else if (k === 5) { if (d < M0.f) { M0.f = d; M0.fy = s[4]; } } else if (d < M0.w) { M0.w = d; M0.y = s[4]; M0.k = k; } }
     }
     return M0;
   };
@@ -154,8 +154,9 @@ export function makeCore() {
     const rd = roadD(x, z);
     if (rd < 13) h = lerp(field(fRoadY, x, z, h), h, ss(0.4, 13, rd));
     const rv = rivD(x, z);
-    const m = mark(x, z); if (m.w < 3 && m.k !== 4) h = lerp(h, m.y - .02, (1 - ss(.7, 3, m.w)) * (m.k === 5 ? 1 : ss(-.1, 1.4, rd)));
+    const m = mark(x, z); if (m.f < 1.6) h = lerp(h, m.fy - .02, 1 - ss(.2, 1.6, m.f)); if (m.w < 3 && m.k !== 4) h = lerp(h, m.y - .02, (1 - ss(.7, 3, m.w)) * (m.k === 5 ? 1 : ss(-.1, 1.4, rd)));
     if (rv < 14) { const n = (hash(floor(x / 1.5), floor(z / 1.5)) - 0.5) * 2.4; const c = ss(-5, 1.5, rv + n); h = lerp(1.5, max(h, 8.4), c); }
+    if (m.c < 0.9) h = lerp(min(h, 1.5), h, ss(0, 0.9, m.c));
     return h;
   };
 
@@ -235,8 +236,8 @@ export function makeCore() {
         const wall = (nh, edge, nx, nz, x0, z0, x1, z1) => {
           const bot = min(nh, edge ? h - 5 : h); if (bot >= h) return;
           room(); const drop = (h - nh) * ch, grassy = c === G[0] || c === G[1] || c === G[2] || c === G[3];
-          const v = hash(floor(x / cell) + nx * 3, floor(z / cell) + 9), sc = drop > 1.6 && c !== W[0] ? ((grassy && v < 0.3) || (h * ch < 170 && noise(x * 0.055 + 3, z * 0.055 + h * ch * 0.03) > 0.63 && v < 0.6) ? G[v < 0.3 ? 3 : 1] : R[(v * 53 % 4) | 0]) : grassy ? (v < 0.4 ? D[0] : G[3]) : c;
-          const yb = max(1, bot + 1 - lo), kt = m * 0.98, kb = m * 0.66;
+          const v = hash(floor(x / cell) + nx * 3, floor(z / cell) + 9), sc = drop > 1.6 && c !== W[0] ? ((grassy && v < 0.3) || (h * ch < 170 && noise(x * 0.055 + 3, z * 0.055 + h * ch * 0.03) > 0.63 && v < 0.6) ? G[v < 0.3 ? 3 : 1] : R[(v * 53 % 4) | 0]) : grassy ? (drop < 0.6 ? (v < 0.1 ? D[0] : c) : v < 0.4 ? D[0] : G[3]) : c;
+          const low = grassy && drop < 0.6, yb = max(1, bot + 1 - lo), kt = m * (low ? 0.94 : 0.98), kb = m * (low ? 0.80 : 0.66);
           vert(x0, yb, z0, nx, 0, nz, sc, kb); vert(x1, yb, z1, nx, 0, nz, sc, kb); vert(x1, y, z1, nx, 0, nz, sc, kt); vert(x0, y, z0, nx, 0, nz, sc, kt);
         };
         wall(e, i === N, 1, 0, i, j, i, j - 1); wall(w, i === 1, -1, 0, i - 1, j - 1, i - 1, j);
