@@ -117,7 +117,7 @@ const marks = []; let poiT = 0; function hud(dt) {
 }
 
 // ---------- Loop ----------
-let saveT = 12, last = 0, ema = 16, slowT = 0; const lt = { p: new THREE.Vector3(), k: 0 }; let tk = 0;
+let trial = null, hold = 0, saveT = 12, last = 0, ema = 16, slowT = 0; const lt = { p: new THREE.Vector3(), k: 0 }; let tk = 0;
 export function step(dt) {
   if (stopT > 0) { stopT -= dt; dt *= stopK; } G.dt = dt; G.time += dt; U.uT.value = G.time; if (state === 'play') { movePlayer(dt); graveStep(dt); }
   camera(dt); if (state === 'play') { doAim(); stepSpells(dt); } stepBuild(dt); stepTrees(dt); const fight = state === 'play' ? stepFoes(dt) : 0; stepLife(dt); if (state === 'play') { wiz.lookPitch = damp(wiz.lookPitch || 0, look.pitch, 14, dt); wiz.lookYaw = angDiff(wiz.yaw, look.yaw + Math.PI); if (Math.abs(wiz.lookYaw) > 1.9) wiz.lookYaw = 0; } else { wiz.lookPitch = -.04; wiz.lookYaw = .14 + Math.sin(G.time * .4) * .12; } stepWizard(dt, pl.p, state === 'play' ? pl.v : v3.set(0, 0, 0), pl.ground, state === 'menu' ? .25 + .2 * Math.sin(G.time * .8) : Math.min(1.2, chg)); lt.p.copy(wiz.hands[0]).add(wiz.hands[1]).multiplyScalar(.5); { const sx = Math.sin(wiz.yaw), sz = Math.cos(wiz.yaw), f = (lt.p.x - pl.p.x) * sx + (lt.p.z - pl.p.z) * sz; lt.p.x += sx * Math.max(0, .75 - f); lt.p.z += sz * Math.max(0, .75 - f); } /* keep the glow in front of him, not inside his chest */ lt.k = Math.min(1, chg); if (U.uMark.value.w > 0 && !meteors.some(m => m.s >= .9)) U.uMark.value.w = 0; lightWorld(dt, pl.p, ren, scene); cam.updateMatrixWorld(); stepFx(dt, cam, lt); lodTerrain(cam); if (tk++ % 4 === 0) sortTrees(cam); audio.update(dt, { speed: Math.hypot(pl.v.x, pl.v.z), beam: beamK, hole: hole.k, fight: Math.min(1, fight / 6) }); if (state === 'play') { hud(dt); if ((saveT -= dt) < 0) { saveT = 12; store(); } }
@@ -125,7 +125,7 @@ export function step(dt) {
 export function draw(dt = .016) { post.flash *= calm; flush(ren); renderPost(cam, dt); }
 function frame(t) {
   requestAnimationFrame(frame); if (G.hold) return; pollPad(clamp((t - last) / 1000, .001, .05)); const raw = t - last; last = t; if (state === 'pause' || state === 'book') return; const dt = clamp(raw / 1000, .001, .05); step(dt); draw(dt);
-  if (raw < 250) ema = ema * .95 + raw * .05; slowT += raw; if (slowT > 1500) { slowT = 0; const mx = Math.min(devicePixelRatio, G.quality === 'high' ? 1.5 : 1); const o = pr; if (ema > 24) pr = Math.max(.5, pr * .85); else if (ema < 13.5) pr = Math.min(mx, pr * 1.08); if (Math.abs(o - pr) > .02) size(); }
+  if (raw < 250) ema = ema * .95 + raw * .05; slowT += raw; if (slowT > 1500) { slowT = 0; const mx = Math.min(devicePixelRatio, G.quality === 'high' ? 1.5 : 1); const o = pr; if (trial) { if (ema > trial.ms * .93) { pr = trial.pr; hold = 40; } trial = null; } /* a softer picture did not help, so something else sets the pace: put it back */ else if (--hold < 0) { if (ema > 24 && pr > .5) { trial = { ms: ema, pr }; pr = Math.max(.5, pr * .82); } else if (ema < 17.6 && pr < mx) { pr = Math.min(mx, pr * 1.1); hold = 3; } } if (Math.abs(o - pr) > .02) size(); }
 }
 function size() { W = innerWidth; HH = innerHeight; cam.aspect = W / HH; cam.updateProjectionMatrix(); ren.setPixelRatio(1); ren.setSize(W, HH); resizePost(W, HH, pr); }
 
