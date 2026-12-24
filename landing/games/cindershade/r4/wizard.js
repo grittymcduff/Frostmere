@@ -1,9 +1,10 @@
 // Rebulock. A sculpted model (rebulock.js) posed by code, with a cloak that is a real cloth simulation.
-import { THREE, G, U, use, clamp, lerp, damp, rr, R, smooth, noise, fbm, ridged, worley } from './core.js';
+import { THREE, G, U, GLSL, emit, use, clamp, lerp, damp, rr, R, smooth, noise, fbm, ridged, worley } from './core.js';
 import { hAt } from './world.js';
 import { P } from './fx.js';
 import { MODEL, DATA } from './rebulock.js';
 
+const TWO = import.meta.url.includes('p=2') ? 1 : 0, EM = TWO ? { uEa: U.uFa, uEb: U.uFb, uEm: U.uFm } : U; // a second copy of this file is the other player
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), dis = { value: 0 }, lag = { value: V() }, stride = { value: 0 }, power = { value: 0 };
 export const tDet = { value: null };
 
@@ -65,7 +66,7 @@ ${kind === 'cloak' ? 'vec2 q=vC*vec2(34.,26.);d=texture(tDet,vec3(q,0.));g=vec3(
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gR;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=gM;')
       .replace('#include <normal_fragment_maps>', `{vec3 dl=gNo-normalize(vNO+vec3(1e-5));normal=normalize(vec3(1e-5)+normal+${kind === 'cloak' ? '(viewMatrix*vec4(dl,0.)).xyz' : 'normalize(vNormal)*0.+mat3(viewMatrix)*uTurn*dl'}*faceDirection);}`)
       .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse*=gA;reflectedLight.indirectSpecular*=gA*gA;float gD=${kind === 'body' ? 'mix(.35,1.,smoothstep(1.52,1.60,vO.y))' : '.35'};float gI=${kind === 'body' ? 'mix(1.,smoothstep(.08,.55,vX.y),smoothstep(1.56,1.62,vO.y))' : '1.'};reflectedLight.directDiffuse*=mix(1.,gA,gD)*gI;reflectedLight.directSpecular*=gA*gI;`)
-      .replace('#include <emissivemap_fragment>', `{float r=pow(clamp(1.-abs(dot(normal,normalize(vViewPosition))),0.,1.),3.);totalEmissiveRadiance+=(uAmb*.045+uSunC*.010)*r*gA;totalEmissiveRadiance+=gGl;float e=smoothstep(.12,.0,gF),fl=texture(tNoise,vC*3.+uT*.07).r;totalEmissiveRadiance+=vec3(3.4,.5,.045)*e*smoothstep(.38-.2*uPw-uDis,.75,fl)*(.45+uPw+uDis*2.);}`).replace('uniform highp sampler2DArray tDet;', 'uniform highp sampler2DArray tDet;uniform mat3 uTurn;');
+      .replace('#include <emissivemap_fragment>', `{float r=pow(clamp(1.-abs(dot(normal,normalize(vViewPosition))),0.,1.),3.);totalEmissiveRadiance+=(uAmb*.045+uSunC*.010)*r*gA;totalEmissiveRadiance+=em(gGl);float e=smoothstep(.12,.0,gF),fl=texture(tNoise,vC*3.+uT*.07).r;totalEmissiveRadiance+=em(vec3(3.4,.5,.045))*e*smoothstep(.38-.2*uPw-uDis,.75,fl)*(.45+uPw+uDis*2.);}`).replace('uniform highp sampler2DArray tDet;', 'uniform highp sampler2DArray tDet;uniform mat3 uTurn;' + GLSL.em); s.uniforms.uEa = EM.uEa; s.uniforms.uEb = EM.uEb; s.uniforms.uEm = EM.uEm;
     s.uniforms.uTurn = turn;
   }; m.customProgramCacheKey = () => kind + JSON.stringify([o.tatter, o.rep, o.solid, o.dirt]);
   const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); d.onBeforeCompile = s => { use(s, ['tNoise', 'uT']); s.uniforms.uLag = lag; s.uniforms.uSt = stride; if (o.uB) s.uniforms.uB = o.uB; if (o.uCf) s.uniforms.uCf = o.uCf; vert(s, kind); s.vertexShader = '#define DEPTH_ONLY\n' + s.vertexShader; }; d.customProgramCacheKey = () => 'd' + kind; m.shadow = d; return m;
@@ -88,7 +89,7 @@ function fingers(g, J) { // tie every point of the hand to the finger bone it be
 
 const NU = 25, NV = 19, N = NU * NV, X = new Float32Array(N * 3), O = new Float32Array(N * 3), rest = [], RU = 77, RV = 55; let cgeo;
 export const wiz = { root: new THREE.Group(), hands: [V(), V()], pose: 'idle', poseT: 0, side: 0, yaw: Math.PI, ghost: 0, lean: new THREE.Vector2() };
-let eyeM = [], crown = [], arms = [], boots = [], legs = [], step = 0, eyes, figure = [], capeB, grab = [];
+let embM, eyeM = [], crown = [], arms = [], boots = [], legs = [], step = 0, eyes, figure = [], capeB, grab = [];
 export function initWizard(scene) {
   detail(); tRune = runes(); const bin = atob(DATA), raw = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) raw[i] = bin.charCodeAt(i); const b = raw.buffer, g = wiz.root; scene.add(g);
   const add = (geo, mat, to = g) => { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; if (mat.shadow) m.customDepthMaterial = mat.shadow; to.add(m); figure.push(m); return m; }, mats = n => ({ value: Array.from({ length: n }, () => new THREE.Matrix4()) });
@@ -100,7 +101,7 @@ export function initWizard(scene) {
     const sl = add(geometry(b, 'sleeve', mi), material('sleeve', { tatter: 1, rep: 2, solid: 4, dirt: .35, uB: sB, uCf: cf })), h = add(hg, material('hand', { uB: hB })), br = add(geometry(b, 'bracer', mi), material('rigid')), pa = add(geometry(b, 'pauldron', mi), material('rigid')), bt = add(geometry(b, 'boot', mi), material('rigid')); bt.position.set(s * .1, 0, .03); boots.push(bt); const lg = add(new THREE.CylinderGeometry(.085, .062, 1, 12, 1, true), legM); legs.push(lg);
     arms.push({ s, sl, h, br, pa, sB: sB.value, hB: hB.value, J, cf: cf.value, cv: V(), t: V(s * .33, .9, .16), v: V(), po: V(s * .6, -.7, -.5), pv: V(), roll: 0, rv: 0, fl: 0, e: V(s * .3, 1.2, 0), wq: new THREE.Quaternion(), wrist: 0, curl: .3, spread: 0 });
   }
-  const emb = new THREE.MeshBasicMaterial({ color: new THREE.Color(5, .9, .09), fog: false }); for (let i = 0; i < 9; i++) { const c = new THREE.Mesh(new THREE.OctahedronGeometry(.016 + (i % 3) * .005), emb); c.scale.set(.6, 2.6, .6); c.visible = false; g.add(c); crown.push(c); } // earned: a crown of embers
+  const emb = embM = new THREE.MeshBasicMaterial({ color: new THREE.Color(5, .9, .09), fog: false }); for (let i = 0; i < 9; i++) { const c = new THREE.Mesh(new THREE.OctahedronGeometry(.016 + (i % 3) * .005), emb); c.scale.set(.6, 2.6, .6); c.visible = false; g.add(c); crown.push(c); } // earned: a crown of embers
   const gp = new Float32Array(RU * RV * 3), uv = new Float32Array(RU * RV * 2), ax = new Uint8Array(RU * RV * 4), ix = []; for (let j = 0; j < RV; j++) for (let i = 0; i < RU; i++) { const k = j * RU + i; uv[k * 2] = i / (RU - 1); uv[k * 2 + 1] = j / (RV - 1); ax.set([0, 255 - 70 * (1 - j / RV), 128, 0], k * 4); if (i < RU - 1 && j < RV - 1) ix.push(k, k + RU, k + 1, k + 1, k + RU, k + RU + 1); }
   cgeo = new THREE.BufferGeometry(); cgeo.setAttribute('position', new THREE.BufferAttribute(gp, 3).setUsage(THREE.DynamicDrawUsage)); cgeo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(RU * RV * 3), 3).setUsage(THREE.DynamicDrawUsage)); cgeo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); cgeo.setAttribute('aX', new THREE.BufferAttribute(ax, 4, true)); cgeo.setIndex(ix); const cl = add(cgeo, material('cloak', { tatter: 1, rep: 2, solid: 4, dirt: .7 }), scene); figure.pop(); cl.customDepthMaterial = undefined;
   for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) { const t = j / (NV - 1), a = (i / (NU - 1) - .5) * 4.1, rx = lerp(.265, .72, Math.pow(t, .85)), rz = lerp(.185, .74, Math.pow(t, .85)); rest.push([Math.sin(a) * rx, 1.535 - t * 1.47 - Math.abs(Math.sin(a)) * .05 * (1 - t), -Math.cos(a) * rz - .015]); }
@@ -205,7 +206,7 @@ export function stepWizard(dt, p, vel, grounded, pw) {
   boots.forEach((b, i) => { const a = step + i * Math.PI, w = Math.min(1, sp / 6); b.position.z = .03 + Math.sin(a) * .25 * w; b.position.y = Math.max(0, Math.cos(a)) * .13 * w + (grounded ? 0 : .04); b.rotation.x = grounded ? (Math.cos(a) > 0 ? .35 * Math.cos(a) - .2 * Math.sin(a) : -.1 * Math.sin(a)) * w : .45; const l = legs[i], s = i ? -1 : 1; S.set(s * .085, .92, 0); tmp.set(0, .40, -.03).applyEuler(b.rotation).add(b.position); dir.copy(S).sub(tmp); const ln = dir.length(); l.position.copy(tmp).addScaledVector(dir, .5); l.scale.set(1, ln, 1); l.quaternion.setFromUnitVectors(pole.set(0, 1, 0), dir.divideScalar(ln)); });
   armPhysics(dt, vel, grounded, sp, fw, sd); g.updateMatrixWorld();
   crown.forEach((c, i) => { c.visible = tier >= 2 && !hid; if (!c.visible) return; const a = (i / 8 - .5) * 3.5 + Math.sin(G.time * .5) * .12, r = .33 + .02 * Math.sin(G.time * 1.7 + i * 2); bend(c.position.set(Math.sin(a) * r, 1.76 + Math.cos(a) * r, -.17 + .02 * Math.sin(G.time * 2 + i)), 1.76); c.rotation.set(0, G.time + i, -a); }); if (tier >= 3 && !hid) for (const s of [-1, 1]) if (R() < dt * 20) { v.set(s * rr(.17, .33), 1.54, rr(-.08, .06)).applyMatrix4(g.matrixWorld); P.fire(v, .065, .7); }
-  eyes.color.setRGB(7 + pw * 10, 1.35 + pw * 2.2, .14); simCloth(dt, vel);
+  emit(eyes.color, 7 + pw * 10, 1.35 + pw * 2.2, .14, TWO); emit(embM.color, 5, .9, .09, TWO); simCloth(dt, vel);
   if (!hid) for (let i = 0; i < 2; i++) { const a = arms[i], n = 26 + pw * 90 + a.fl * 90; for (let c = dt * n; c > 0; c--) if (R() < c) { const f = R() * 5 | 0; v.copy(a.J[f][3]).addScalar(0); v.x += rr(-.006, .006); v.applyMatrix4(a.hB[3 + f * 3]).applyMatrix4(a.h.matrix).applyMatrix4(g.matrixWorld); P.fall(v, vel.x * .5, vel.z * .5); } }
   else for (let i = 0; i < dt * 130; i++) { v.set(rr(-.4, .4), rr(.1, 1.8), rr(-.4, .4)).add(p); if (R() < .3) P.put(2, v, vel.x * .25, rr(0, 1), vel.z * .25, rr(.5, 1.2), .3, 1.1, 1, .2, 1); else P.ember(v, 1.6, .6, 1, .035); }
 }

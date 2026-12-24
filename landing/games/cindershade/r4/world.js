@@ -88,10 +88,10 @@ function terrain(scene) {
   }
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
   m.onBeforeCompile = s => {
-    use(s, ['tH', 'tNrm', 'tA', 'tN', 'tNoise', 'uT', 'uWave', 'uMark', 'uRage']);
+    use(s, ['uEa', 'uEb', 'uEm', 'uWet', 'tH', 'tNrm', 'tA', 'tN', 'tNoise', 'uT', 'uWave', 'uMark', 'uRage']);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${GLSL.height}\n${GLSL.wave}\nvarying vec3 vW;`)
       .replace('#include <begin_vertex>', `vec3 transformed=position;vec2 wp=(modelMatrix*vec4(position,1.)).xz;float hh=hq(wp).r+waveH(wp);transformed.y=hh+position.y*14.;vW=vec3(wp.x,hh,wp.y);`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${GLSL.height}
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${GLSL.em}uniform float uWet;${GLSL.height}
 uniform sampler2D tNrm,tNoise;uniform highp sampler2DArray tA,tN;uniform float uT,uRage;uniform vec4 uMark;varying vec3 vW;vec3 gN,gE;float gR;
 vec4 A(vec2 u,float l){vec4 c=texture(tA,vec3(u,l));c.rgb*=c.rgb;return c;}vec3 Nn(vec2 u,float l){return texture(tN,vec3(u,l)).xyz*2.-1.;}`)
       .replace('#include <map_fragment>', `{
@@ -109,7 +109,7 @@ vec4 A(vec2 u,float l){vec4 c=texture(tA,vec3(u,l));c.rgb*=c.rgb;return c;}vec3 
  vec3 c=mix(tu.rgb*mix(vec3(.75,.8,.7),vec3(1.35,1.12,.8),mac.r),di.rgb*.9,dt);c=mix(c,ro.rgb*mix(vec3(.85,.9,1.),vec3(1.1,1.,.9),mac.b),rk);
  float sn=smoothstep(120.,165.,vW.y+mid.r*46.)*smoothstep(.5,.3,sl+(ro.a-.4)*.35);c=mix(c,vec3(.36,.39,.44)*(.6+.6*ro.a),sn);
  float wet=smoothstep(1.6,.2,vW.y);c*=1.-.55*wet;c*=mix(1.,.16+.12*mid.b,sc);
- gR=mix(.96,.5,wet);
+ {float rn=uWet*(1.-rk*.4),pd=rn*smoothstep(.56,.7,mid.g*.6+(1.-di.a)*.4)*smoothstep(.06,.01,sl);c*=1.-.42*rn;gR=mix(.96,.5,max(wet,rn*.8));gR=mix(gR,.07,pd);}
  vec3 dn=mix(Nn(u1,0.),Nn(u1,1.),dt);vec3 rn=Nn(vW.xz*.27,2.);dn=mix(dn,rn,rk);dn.xy*=nearK*1.1;dn.xy+=Nn(vW.xz*.012,2.).xy*rk*.9;
  vec3 rx=(Nn(vW.zy*.055,2.)*bw.x+Nn(vW.xy*.055,2.)*bw.z)*rk*1.2;
  gN=normalize(N+vec3(dn.x+rx.y*.3,0.,dn.y)+vec3(rx.x*bw.z,rx.y,rx.x*bw.x)*.8);
@@ -125,7 +125,7 @@ vec4 A(vec2 u,float l){vec4 c=texture(tA,vec3(u,l));c.rgb*=c.rgb;return c;}vec3 
  diffuseColor.rgb=c;}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gR;')
       .replace('#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(gN,0.)).xyz);')
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=gE;');
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=em(gE);');
   };
   for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) { const c = new THREE.Mesh(geos[3], m); c.position.set((i - 8) * 128, 0, (j - 8) * 128); c.receiveShadow = true; c.matrixAutoUpdate = false; c.updateMatrix(); scene.add(c); chunks.push(c); }
 }
@@ -140,9 +140,9 @@ void main(){vec3 d=normalize(vD);vec3 c=skyCol(d);float s=max(dot(d,uSunD),0.);
  c+=uSunC*(smoothstep(.99955,.9998,s)*9.*(1.-uNight)+smoothstep(.99982,.99993,s)*2.4*uNight);
  vec3 q=floor(d*240.);float st=fract(sin(dot(q,vec3(12.98,78.23,37.7)))*43758.5);c+=step(.9975,st)*uNight*smoothstep(.02,.3,d.y)*(.25+.5*fract(st*999.))*vec3(.8,.9,1.);
  float h=max(d.y,0.)+.055;vec2 p=d.xz/h*.045+vec2(uT*.0011,uT*.0004);
- float n=cl(p),cov=smoothstep(.36,.62,n+uRage*.12);float lit=clamp((n-cl(p+uSunD.xz*.012))*6.+.42,0.,1.);
+ float n=cl(p),cov=smoothstep(.36,.62,n+uRage*.12+uWet*.26);float lit=clamp((n-cl(p+uSunD.xz*.012))*6.+.42,0.,1.);
  vec3 dk=uHor*.34+uZen*.2,br=uHor*.75+uSunC*(.06+.16*pow(s,4.));
- vec3 cc=mix(dk,br,lit*(1.-cov*.45));cc+=uSunC*pow(s,22.)*(1.-cov)*.4;cc+=vec3(1.1,.09,.02)*uRage*(.25+lit*.9)*smoothstep(.35,.75,n);
+ dk*=1.-.35*uWet;br=mix(br,uHor*.6,uWet*.7);vec3 cc=mix(dk,br,lit*(1.-cov*.45));cc+=vec3(.5,.62,.85)*uZap*(.25+lit)*smoothstep(.3,.7,n+.1);cc+=uSunC*pow(s,22.)*(1.-cov)*.4;cc+=vec3(1.1,.09,.02)*uRage*(.25+lit*.9)*smoothstep(.35,.75,n);
  c=mix(c,cc,cov*smoothstep(-.01,.13,d.y)*.93);
  c=mix(uHor+uSunC*pow(s,6.)*.07,c,smoothstep(-.02,.16,d.y));
  gl_FragColor=vec4(c,1.);}`
@@ -279,7 +279,8 @@ export function lightWorld(dt, focus, renderer, scene) {
   if (s < -.04) mix(U.uSunC.value, [0, 0, 0], [1.15, 1.6, 2.5], smooth(-.04, -.2, s)); else { mix(U.uSunC.value, [5., 1.85, .62], [4.2, 3.5, 2.7], up); U.uSunC.value.multiplyScalar(smooth(-.04, .06, s)); }
   mix(U.uHor.value, [.155, .118, .108], [.19, .215, .24], up); mix(C1, [.155, .118, .108], [.022, .033, .055], nt); U.uHor.value.lerp(C1, nt);
   mix(U.uZen.value, [.028, .04, .068], [.05, .08, .13], up); mix(C1, [0, 0, 0], [.008, .013, .032], 1); U.uZen.value.lerp(C1, nt);
-  U.uHor.value.lerp(C1.setRGB(.34, .06, .03), g * .75); U.uZen.value.lerp(C1.setRGB(.05, .008, .008), g * .8); U.uAmb.value.copy(U.uHor.value).lerp(U.uZen.value, .4).multiplyScalar(2.6);
+  U.uHor.value.lerp(C1.setRGB(.34, .06, .03), g * .75); U.uZen.value.lerp(C1.setRGB(.05, .008, .008), g * .8); { const k = U.uWet.value; U.uSunC.value.multiplyScalar(1 - .6 * k); U.uHor.value.lerp(C1.setRGB(.125, .14, .165).multiplyScalar(lerp(1, .34, nt)), k * .75); U.uZen.value.multiplyScalar(1 - .35 * k); if (U.uZap.value > 0) { const z = U.uZap.value * .09; U.uHor.value.r += z * .7; U.uHor.value.g += z * .85; U.uHor.value.b += z; } U.uFogD.value = .0015 * (1 + 1.1 * k); }
+  U.uAmb.value.copy(U.uHor.value).lerp(U.uZen.value, .4).multiplyScalar(2.6);
   sun.color.copy(U.uSunC.value); sun.intensity = 1; hemi.color.copy(U.uAmb.value); hemi.groundColor.copy(U.uHor.value).multiplyScalar(.35); scene.fog.color.copy(U.uHor.value); scene.fog.density = U.uFogD.value;
   const tx = 150 / 2048 * 2; const fx = Math.round(focus.x / tx) * tx, fz = Math.round(focus.z / tx) * tx; sun.target.position.set(fx, hAt(fx, fz), fz); sun.position.copy(sun.target.position).addScaledVector(d, 180); sun.target.updateMatrixWorld();
   envT -= dt; if (envT <= 0) { envT = 25; const old = envRT; envRT = pm.fromScene(envS, 0, .1, 100); scene.environment = envRT.texture; old?.dispose(); }
@@ -291,4 +292,12 @@ export function initWorld(scene, renderer) {
   sun = new THREE.DirectionalLight(0xffffff, 1); sun.castShadow = true; const ms = { low: 1024, medium: 2048, high: 3072 }[G.quality]; sun.shadow.mapSize.set(ms, ms); const sc = sun.shadow.camera; sc.left = sc.bottom = -75; sc.right = sc.top = 75; sc.near = 1; sc.far = 420; sun.shadow.bias = -.0006; sun.shadow.normalBias = .08; scene.add(sun, sun.target);
   hemi = new THREE.HemisphereLight(0xffffff, 0x222222, 1.15); scene.add(hemi); scene.environmentIntensity = .55;
   envS = new THREE.Scene(); sky(envS); pm = new THREE.PMREMGenerator(renderer);
+}
+
+// ---------- Putting the valley back together, for trials ----------
+let M0 = null, T0 = null, cold = -99;
+export function saveWorld() { M0 = M.slice(); cold = H[1]; T0 = trees.map(t => [t.p.clone(), t.q.clone()]); }
+export function resetWorld() {
+  if (!M0) return; M.set(M0); rub.fill(0); for (let k = 0; k < HN * HN; k++) { H[k * 2] = H0[k]; H[k * 2 + 1] = cold; } dirty = [0, 0, HN - 1, HN - 1]; active.clear(); burning = 0;
+  trees.forEach((t, i) => { if (!t.st && !t.ch && !(t.burn > 0)) return; t.p.copy(T0[i][0]); t.q.copy(T0[i][1]); t.st = t.ch = t.burn = 0; writeTree(t); });
 }

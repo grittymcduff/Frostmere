@@ -32,8 +32,8 @@ export function pollPad(dt) {
   const b = p.buttons.map(q => q.pressed || q.value > .35), hit = i => b[i] && !was[i], [lx, ly] = dead(p.axes[0] || 0, p.axes[1] || 0), [rx, ry, rm] = dead(p.axes[2] || 0, p.axes[3] || 0);
   if (ctl.dev !== 'pad' && (b.some(q => q) || lx || ly || rx || ry)) { clear(); setDevice('pad'); } padOn = true;
   if (ctl.dev === 'pad') {
-    if (api.inBook()) { const ax = Math.abs(lx) > Math.abs(ly) ? (lx > .5 ? 'r' : lx < -.5 ? 'l' : '') : (ly > .5 ? 'd' : ly < -.5 ? 'u' : ''); if (ax && ax !== navWas) api.nav(ax); navWas = ax; for (const [i, d] of [[12, 'u'], [13, 'd'], [14, 'l'], [15, 'r']]) if (hit(i)) api.nav(d); if (hit(0)) api.ok(); if (hit(1) || hit(8) || hit(9)) api.book(); }
-    else if (!api.playing()) { if (hit(0) || hit(9)) { was = b; api.start(); return; } }
+    if (api.inBook()) { const ax = Math.abs(lx) > Math.abs(ly) ? (lx > .5 ? 'r' : lx < -.5 ? 'l' : '') : (ly > .5 ? 'd' : ly < -.5 ? 'u' : ''); if (ax && ax !== navWas) api.nav(ax); navWas = ax; for (const [i, d] of [[12, 'u'], [13, 'd'], [14, 'l'], [15, 'r']]) if (hit(i)) api.nav(d); if (hit(0)) api.ok(); if (hit(1) || hit(8) || hit(9)) api.shut(); }
+    else if (!api.playing()) { if (hit(0) || hit(9)) { was = b; api.start(); return; } if (hit(3)) { was = b; api.trials(); return; } }
     else { ctl.mx = lx; ctl.mz = -ly; ctl.bolt = b[7]; ctl.beam = b[6]; ctl.jump = b[0]; ctl.smoke = b[4]; const k = (.35 + .65 * rm) * dt * 3.1; api.look(rx * k, ry * k * .72); for (const i in CAST) if (hit(+i)) api.cast(CAST[i]); if (hit(9)) { clear(); api.pause(); } if (hit(8)) { was = b; clear(); api.book(); return; } if (hit(13)) api.mute(); }
     if (G.shake > .3 && G.shake > shakeWas + .12) { const s = clamp(G.shake * .6); try { p.vibrationActuator?.playEffect?.('dual-rumble', { duration: 120 + s * 380, strongMagnitude: s, weakMagnitude: s * .6 })?.catch?.(() => { }); } catch { } }
   }

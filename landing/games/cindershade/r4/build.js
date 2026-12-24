@@ -136,7 +136,7 @@ export function ruinNow(q) {
 }
 let crumbs = 0;
 export function release(p, vx = 0, vy = 0, vz = 0) {
-  if (p.st === 0) { for (const d of p.dep) if (d.st === 0) { d.n--; if (d.n <= d.n0 * .34) queue.push([G.time + rr(.03, .28), d]); } G.stats.stones++; crumbs++; if (R() < .4) P.dust(p.p, 2.5, 1, 1.4 + p.r); if (p.poi) { p.poi.d++; G.onRuin?.(p.poi); } if (p.boom) queue.push([G.time + rr(.05, .32), p, 1]); }
+  if (p.st === 0) { for (const d of p.dep) if (d.st === 0) { d.n--; if (d.n <= d.n0 * .34) queue.push([G.time + rr(.03, .28), d]); } G.stats.stones++; crumbs++; G.onStone?.(p); if (R() < .4) P.dust(p.p, 2.5, 1, 1.4 + p.r); if (p.poi) { p.poi.d++; G.onRuin?.(p.poi); } if (p.boom) queue.push([G.time + rr(.05, .32), p, 1]); }
   if (p.st !== 1) { leave(p); p.v = p.v || new THREE.Vector3(); p.w = p.w || new THREE.Vector3(); p.v.set(0, 0, 0); p.w.set(rr(-1, 1), rr(-1, 1), rr(-1, 1)); p.st = 1; p.rest = 0; moving.add(p); }
   p.v.x += vx; p.v.y += vy; p.v.z += vz; const s = Math.min(9, Math.hypot(vx, vy, vz) * .35 / Math.max(p.r, .6)); p.w.x += rr(-s, s); p.w.y += rr(-s, s); p.w.z += rr(-s, s);
 }
@@ -165,4 +165,13 @@ export function stepBuild(dt) {
     M.o.setMatrixAt(p.i, m0.compose(p.p, p.q, p.s)); mats.add(M.o.instanceMatrix); n++;
   }
   mats.forEach(a => a.needsUpdate = true); mats.clear(); return n;
+}
+
+// ---------- Putting the valley back together, for trials ----------
+let first = null;
+export function saveBuild() { first = pieces.map(p => [p.p.clone(), p.q.clone(), p.s.clone(), p.n, p.hy, p.boom, p.ch, p.hyw]); }
+export function resetBuild() {
+  if (!first) return; queue.length = 0; moving.clear(); crumbs = 0;
+  pieces.forEach((p, k) => { const o = first[k]; p.n = o[3]; p.boom = o[5]; if (p.st === 0 && p.ch === o[6]) return; leave(p); p.p.copy(o[0]); p.q.copy(o[1]); p.s.copy(o[2]); p.hy = o[4]; p.ch = o[6]; p.hyw = o[7]; p.chD = false; p.st = 0; p.rest = 0; enter(p); const M = meshes[p.m]; M.o.setMatrixAt(p.i, m0.compose(p.p, p.q, p.s)); M.a.array[p.i * 3 + 2] = p.ch; mats.add(M.o.instanceMatrix); mats.add(M.a); });
+  for (const q of G.pois) { q.d = 0; q.done = false; q.seen = false; } mats.forEach(a => a.needsUpdate = true); mats.clear();
 }

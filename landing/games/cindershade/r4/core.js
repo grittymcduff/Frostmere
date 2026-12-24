@@ -2,13 +2,13 @@
 import * as THREE from 'three';
 export { THREE };
 
-export const G = { time: 0, dt: 0, shake: 0, slow: 1, quality: 'high', foes: [], beacons: [], pois: [], diff: 1.35, bolts: [], souls: 0, up: {}, stats: { trees: 0, stones: 0, foes: 0 } };
+export const G = { who: 0, other: null, net: null, time: 0, dt: 0, shake: 0, slow: 1, quality: 'high', foes: [], beacons: [], pois: [], diff: 1.35, bolts: [], souls: 0, up: {}, stats: { trees: 0, stones: 0, foes: 0 } };
 
 // Uniforms shared by every custom shader (one object, so one update reaches all of them)
 export const U = {
   uT: { value: 0 }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Color() },
   uHor: { value: new THREE.Color() }, uZen: { value: new THREE.Color() }, uAmb: { value: new THREE.Color() },
-  uFogD: { value: 0.0015 }, uNight: { value: 0 }, uRage: { value: 0 },
+  uFogD: { value: 0.0015 }, uEa: { value: new THREE.Vector3(1, .06, .01) }, uEb: { value: new THREE.Vector3(1, .55, .15) }, uEm: { value: 0 }, uFa: { value: new THREE.Vector3(1, .06, .01) }, uFb: { value: new THREE.Vector3(1, .55, .15) }, uFm: { value: 0 }, /* the other wizard's */ uWet: { value: 0 }, uZap: { value: 0 }, uNight: { value: 0 }, uRage: { value: 0 },
   uWave: { value: new THREE.Vector4(0, 0, 0, 0) }, uMark: { value: new THREE.Vector4(0, 0, 0, 0) },
   tH: { value: null }, tNrm: { value: null }, tA: { value: null }, tN: { value: null }, tNoise: { value: null },
 };
@@ -47,12 +47,14 @@ export function worley(x, y, per) {
 
 // ---------- GLSL shared by the custom shaders ----------
 export const GLSL = {
-  env: `uniform float uT,uFogD,uNight,uRage;uniform vec3 uSunD,uSunC,uHor,uZen,uAmb;
+  em: `uniform vec3 uEa,uEb;uniform float uEm;vec3 em(vec3 c){float m=max(c.r,1e-4);return uEm<.5?c:m*mix(uEa,uEb,clamp(c.g/m*1.6,0.,1.))+max(c.b-c.r*.35,0.)*vec3(1.);}`,
+  env: `uniform float uT,uFogD,uNight,uRage,uWet,uZap;uniform vec3 uSunD,uSunC,uHor,uZen,uAmb;
 vec3 skyCol(vec3 d){float h=max(d.y,0.);vec3 c=mix(uHor,uZen,pow(h,.5));float s=max(dot(d,uSunD),0.);
  c+=uSunC*(pow(s,5.)*.045+pow(s,40.)*.12);return c;}
 vec3 fogIt(vec3 c,vec3 w){vec3 v=w-cameraPosition;float d=length(v);v/=d;
  float f=1.-exp(-d*uFogD*(.3+.7*exp(-max(w.y,0.)*.022)));
  return mix(c,uHor+uSunC*pow(max(dot(v,uSunD),0.),6.)*.07,f);}`,
+  em2: `uniform vec3 uFa,uFb;uniform float uFm;vec3 em2(vec3 c){float m=max(c.r,1e-4);return uFm<.5?c:m*mix(uFa,uFb,clamp(c.g/m*1.6,0.,1.))+max(c.b-c.r*.35,0.)*vec3(1.);}`,
   height: `uniform highp sampler2D tH;
 vec2 hq(vec2 p){p=p*.5+512.;vec2 f=fract(p);ivec2 i=ivec2(floor(p)),m=ivec2(1023);
  vec2 a=texelFetch(tH,clamp(i,ivec2(0),m),0).rg,b=texelFetch(tH,clamp(i+ivec2(1,0),ivec2(0),m),0).rg,
@@ -103,3 +105,6 @@ export function makeTextures(maxAniso) {
   const t = new THREE.DataTexture(d, S, S); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; U.tNoise.value = t;
 }
 export const use = (sh, names) => names.forEach(n => sh.uniforms[n] = U[n]);
+
+// The same recolouring as GLSL.em, for plain material colours
+export const emit = (c, r, g, b, o) => { if (!(o ? U.uFm : U.uEm).value) return c.setRGB(r, g, b); const y = clamp(g / r * 1.6), a = (o ? U.uFa : U.uEa).value, e = (o ? U.uFb : U.uEb).value; return c.setRGB(r * lerp(a.x, e.x, y), r * lerp(a.y, e.y, y), r * lerp(a.z, e.z, y)); };
