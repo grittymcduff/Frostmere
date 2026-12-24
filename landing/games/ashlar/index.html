@@ -24,6 +24,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #place{position:absolute;top:18%;left:0;right:0;text-align:center;font:700 clamp(38px,7vw,68px)/1 "Grenze Gotisch",Georgia,serif;opacity:0;transition:opacity 1.2s}
 #tag{position:absolute;left:0;top:0;font:700 26px/1 "Grenze Gotisch",Georgia,serif;opacity:0;transition:opacity .5s;will-change:transform}
 #road{position:absolute;top:max(16px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(440px,56vw);text-align:center;font-weight:700}
+#scope{position:absolute;inset:0;opacity:0;transition:opacity .4s;background:radial-gradient(circle at 50% 50%,transparent 0 min(38vw,40vh),#04050a min(39vw,41.5vh))} #scope.on{opacity:1} #wear{display:flex;flex-wrap:wrap;gap:8px} #wear button{min-height:44px;padding:0 14px;font-size:16px} #wear button[aria-pressed=true]{background:var(--gold);color:#1a1a2a} #wh:has(+#wear[hidden]){display:none}
+#road{display:none} #wipe{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+#nav{position:absolute;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(520px,50vw);text-align:center;transition:opacity .4s} #nav.off{opacity:0} #compass{display:block;width:100%;height:46px} #goal{font-weight:700;font-size:18px;line-height:1.25;margin-top:1px;min-height:1.25em;text-wrap:balance} #goal.new{animation:goal 1.6s ease-out} @keyframes goal{0%{color:#ffd04a;transform:translateY(8px);opacity:0}30%{opacity:1}100%{color:var(--ink);transform:none}}
 #road div{position:relative;height:8px;margin-top:6px;background:rgba(16,32,79,.7)}
 #road i{position:absolute;left:0;top:0;bottom:0;background:var(--gold)}
 #btns{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;max-width:min(400px,72vw);pointer-events:none}
@@ -36,7 +39,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #act kbd{font:inherit;color:var(--gold);margin-right:12px} body.touch #act kbd{display:none}
 #say{position:absolute;left:50%;bottom:13%;transform:translateX(-50%);width:min(620px,88vw);text-align:center;font-size:clamp(20px,2.6vw,26px);line-height:1.3;opacity:0;transition:opacity .4s;pointer-events:auto}
 #who{color:var(--gold);font-weight:700;display:block;font-size:.8em}
-#toast{position:absolute;top:max(64px,9%);left:50%;transform:translateX(-50%);width:min(480px,86vw);text-align:center;opacity:0;transition:opacity .6s}
+#toast{position:absolute;top:max(112px,16%);left:50%;transform:translateX(-50%);width:min(480px,86vw);text-align:center;opacity:0;transition:opacity .6s}
 #toast b{display:block;font:700 34px/1.1 "Grenze Gotisch",Georgia,serif}
 #bars{position:absolute;inset:0;pointer-events:none}
 #bars::before,#bars::after{content:"";position:absolute;left:0;right:0;height:0;background:#060a18;transition:height .9s} #bars::before{top:0} #bars::after{bottom:0}
@@ -44,7 +47,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #btns button.hit,#act.hit{transform:translateY(2px);background:var(--gold);color:#1a1a2a} #stick.full{border-color:var(--gold)} #stick.full i{background:var(--gold)}
 #hearts{position:absolute;left:max(18px,env(safe-area-inset-left));top:max(18px,env(safe-area-inset-top));display:flex;gap:6px;opacity:0;transition:opacity .4s} #hearts i{width:20px;height:20px;background:rgba(12,20,50,.75);border:2px solid #fff6e2;transform:rotate(45deg)} #hearts i.on{background:#e8455a}
 #breath{position:absolute;left:50%;top:26%;transform:translateX(-50%);width:160px;height:8px;background:rgba(6,30,46,.7);opacity:0;transition:opacity .3s} #breath i{display:block;height:100%;background:#7fe6ff}
-#boss{position:absolute;left:50%;top:max(16px,env(safe-area-inset-top));transform:translateX(-50%);width:min(420px,58vw);text-align:center;font-weight:700;display:none} #boss.on{display:block} #boss div{height:10px;margin-top:6px;background:rgba(16,32,79,.7)} #boss i{display:block;height:100%;background:#ffcf6a}
+#boss{position:absolute;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 80px);transform:translateX(-50%);width:min(420px,58vw);text-align:center;font-weight:700;display:none} #boss.on{display:block} #boss div{height:10px;margin-top:6px;background:rgba(16,32,79,.7)} #boss i{display:block;height:100%;background:#ffcf6a}
 #drill{position:absolute;left:50%;top:22%;transform:translateX(-50%);font:700 44px/1 "Grenze Gotisch",Georgia,serif;opacity:0}
 #attack{background:#7a2430} .opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px} .opts button,#stones button{min-height:44px;padding:0 14px;font-size:16px} #stones div{display:flex;flex-direction:column;gap:10px}
 #online,.over{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(8,12,34,.72);z-index:7;padding:16px} .over{z-index:6} #saves{z-index:7} #online.on,.over.on{display:flex} #online>div,.over>div{background:var(--deep);border:2px solid var(--gold);padding:22px 24px;width:min(460px,94vw);max-height:92vh;overflow:auto} #online h2,.over h2{font:700 34px/1.1 "Grenze Gotisch",Georgia,serif;color:var(--gold);margin-bottom:8px} #online p,.over p{margin:8px 0} .over .col{display:flex;flex-direction:column;gap:10px;margin:14px 0} .over .col button{width:100%;text-align:left} .over button:disabled{opacity:.45;cursor:default} .over h3{font:700 18px/1.3 "Alegreya Sans",sans-serif;margin-top:14px} .over>div{touch-action:pan-y;overscroll-behavior:contain} #slots button{min-height:64px;padding:10px 18px} #slots b{display:block;font-size:19px;line-height:1.25} #slots span{display:block;margin-top:4px;font-weight:500;line-height:1.3} @media(max-height:480px){#pause>div{width:min(760px,94vw)} #pause .col{flex-direction:row;flex-wrap:wrap} #pause .col button{width:auto;flex:1 1 150px} #saves>div{width:min(760px,94vw)} #slots{flex-direction:row!important} #slots button{flex:1 1 0;width:auto;align-self:stretch}} #online input{font:700 24px/1 "Alegreya Sans",sans-serif;letter-spacing:.16em;text-transform:uppercase;width:9em;max-width:100%;height:52px;padding:0 12px;background:#fff6e2;color:#10204f;border:2px solid var(--gold);-webkit-user-select:text;user-select:text} #code{font:700 46px/1.2 "Alegreya Sans",sans-serif;letter-spacing:.14em;color:var(--gold);-webkit-user-select:text;user-select:text} #online button:disabled{opacity:.5} .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0} #onmsg{min-height:1.5em;font-weight:700}
@@ -63,7 +66,7 @@ body.touch #keys{display:none} body:not(.touch) #jump{display:none}
 #err{position:fixed;inset:auto 24px 24px;background:#5a1420;padding:14px;display:none}
 @media(max-height:480px){#title{gap:8px} #title h1{width:min(46vw,72vh)}} @media(orientation:portrait){#title{align-items:center} #title h1{width:min(86vw,560px);margin-top:2vh} #title nav{align-self:stretch}}
 @media(prefers-reduced-motion:reduce){#hud,#place{transition:none}}
-@media (max-width:560px) and (orientation:portrait){#road{left:16px;right:auto;transform:none;width:calc(100vw - 150px);text-align:left} #hearts{top:calc(max(18px,env(safe-area-inset-top)) + 58px)} #boss{top:96px;width:calc(100vw - 40px)}}
+@media (max-width:560px) and (orientation:portrait){#nav{left:12px;transform:none;width:calc(100vw - 108px)} #goal{font-size:16px} #road{left:16px;right:auto;transform:none;width:calc(100vw - 150px);text-align:left} #hearts{top:calc(max(18px,env(safe-area-inset-top)) + 96px)} #boss{top:112px;width:calc(100vw - 40px)}}
 .mouse,.thumb{display:none} body.touch .thumb,body:not(.touch) .mouse{display:block}
 </style>
 </head>
@@ -71,12 +74,14 @@ body.touch #keys{display:none} body:not(.touch) #jump{display:none}
 <canvas id="view" tabindex="0" aria-label="The world of The Bell Below. Move with W A S D or arrow keys, or press Follow the road."></canvas>
 <div id="hud">
   <div id="road" class="shade"><span id="dist">To the castle</span><div><i id="prog"></i></div></div>
+  <canvas id="wipe" hidden></canvas><div id="scope"></div>
+  <div id="nav"><canvas id="compass" aria-hidden="true"></canvas><p id="goal" class="shade" aria-live="polite"></p></div>
   <div id="tag" class="shade">Charlie</div>
   <div id="hearts" role="img"></div><div id="breath" aria-label="Breath"><i></i></div><div id="boss" class="shade">The Keeper of the Ring<div><i></i></div></div><div id="drill" class="shade"></div>
   <div id="place" class="shade" aria-live="polite"></div>
   <div id="bars"></div>
   <div id="toast" class="shade" aria-live="polite"><b></b><span></span></div>
-  <div id="journal" class="page"><b>Journal</b><ul></ul><h2>Jobs and favors</h2><ul></ul><p></p><small>Tap or press J to close</small></div>
+  <div id="journal" class="page"><b>Journal</b><ul></ul><h2>Jobs and favors</h2><ul></ul><h2 id="wh">What you are wearing</h2><div id="wear"></div><p></p><small>Tap or press J to close</small></div>
   <div id="stones" class="page"><b>Step through to</b><div></div><small>Tap here to stay</small></div>
   <div id="book" class="page"><b></b><p></p><small>Tap to close</small></div>
   <div id="card" class="page shade"><b>The bell is answered</b><p>The gates remember their song, and the river is quiet. The road home goes through Bellwater, and nobody is in a hurry.</p><p>For Brady, and for Charlie.</p><small>Tap to keep wandering</small></div>
@@ -132,6 +137,6 @@ body.touch #keys{display:none} body:not(.touch) #jump{display:none}
 <div id="err" role="alert"></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
 <script>addEventListener('error',e=>{if(e.target&&e.target.tagName==='LINK')return;const b=document.getElementById('err');b.style.display='block';b.textContent='The world could not be drawn: '+(e.message||'a file did not load')+'. Try reloading.'},true)</script>
-<script type="module" src="r8/main.js"></script>
+<script type="module" src="r9/main.js"></script>
 </body>
 </html>
