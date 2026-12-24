@@ -61,10 +61,10 @@ export function water(core) {
     void main(){ vec2 p = floor(w.xz * 3.) / 3.; float L = distance(cameraPosition, w); float r = riv(w.xz); if (r > 9.) discard;
       float n1 = vn(p * .55 + vec2(uT * .55, uT * .35)), n2 = vn(p * 1.3 - vec2(uT * .7, uT * .2)), n = n1 * .6 + n2 * .4;
       vec3 V = normalize(cameraPosition - w); float fr = pow(1. - max(V.y, 0.), 4.);
-      vec3 c = mix(vec3(.006,.17,.20), vec3(.02,.36,.36), smoothstep(-13., 1., r) * .7 + n * .3);
+      vec3 c = mix(vec3(.004,.095,.115), vec3(.014,.27,.27), smoothstep(-13., 1., r) * .7 + n * .3);
       c = mix(c, mix(uLow * .8, uEdge * .8, .2 + .4 * n1), fr * .55);
       float near = 1. - smoothstep(60., 520., L);
-      c += vec3(.75,.95,.95) * step(.71, n) * .42 * (.25 + .75 * near);
+      c += vec3(.75,.95,.95) * step(.755, n) * .34 * (.25 + .75 * near);
       float foam = smoothstep(-3.6, -.6, r + (n - .5) * 5.); c = mix(c, vec3(.82,.94,.95), foam * .7);
       float pool = smoothstep(70., 0., distance(w.xz, vec2(585., -1206.))); c = mix(c, vec3(.9,.97,1.), pool * step(.42, n2) * .8); c += vec3(.5,.6,.65) * uWet * step(.93, h2(floor(w.xz * 2.) + floor(uT * 9.))) * near; c *= mix(.10, 1., uDay);
       gl_FragColor = vec4(atmos(c, w, cameraPosition), 1.); }` });
@@ -72,11 +72,14 @@ export function water(core) {
 }
 // A fall is a ribbon that follows the rock from its lip to where it lands
 const fallMat = () => new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uT: clock, ...env },
-  vertexShader: 'varying vec3 w; varying vec2 u; void main(){ u = uv; vec4 p = modelMatrix * vec4(position,1.); w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }',
+  vertexShader: `varying vec3 w; varying vec2 u; void main(){ u = uv; vec4 p = modelMatrix * vec4(position,1.); w = p.xyz; vec4 v = viewMatrix * p; gl_Position = projectionMatrix * v;
+    // far rock is drawn in coarser and coarser steps that would jut through the water, so the fall's depth moves toward the eye with distance
+    float d = length(v.xyz); vec4 q = projectionMatrix * vec4(v.xyz * (1. - max(0., d - 50.) * .07 / d), 1.); gl_Position.z = q.z / q.w * gl_Position.w; }`,
   fragmentShader: `varying vec3 w; varying vec2 u; uniform float uT, uDay; ${AIR} ${NOISE}
-  void main(){ float x = floor(u.x * 1.4), y = floor((u.y - uT * (15. + h2(vec2(x, 3.)) * 9.)) * .55);
-    float n = h2(vec2(x, y)), m = vn(vec2(u.x * .9, (u.y - uT * 13.) * .10)); if (h2(vec2(floor(u.x * 1.4), floor(u.y * .4))) > .93) discard;
-    vec3 c = mix(vec3(.34,.62,.78), vec3(1.02,1.06,1.1), clamp(m * .9 + n * .5 - .1, 0., 1.)) * mix(.16, 1., uDay);
+  void main(){ float D = distance(w, cameraPosition), x = floor(u.x * 2.6), sp = 13. + h2(vec2(x, 3.)) * 9., y = floor((u.y - uT * sp) * .8);
+    float n = h2(vec2(x, y)), m = vn(vec2(u.x * 1.7, (u.y - uT * 13.) * .12)), s = vn(vec2(u.x * 5.3, (u.y - uT * 17.) * .22));
+    float k = clamp(m * .75 + s * .55 + (n - .5) * .45 * (1. - smoothstep(90., 260., D)) - .12, 0., 1.);
+    vec3 c = mix(vec3(.045,.20,.27), vec3(.78,.88,.94), smoothstep(.12, .78, k)) * mix(.16, 1., uDay);
     gl_FragColor = vec4(atmos(c, w, cameraPosition), 1.); }` });
 export function falls(core, list) {
   const g = new THREE.Group(), mat = fallMat(), ends = [];
@@ -124,7 +127,7 @@ export const FINAL = { uniforms: { tDiffuse: { value: null }, uS: { value: new T
   void main(){ vec2 uw = u + uUnder * vec2(sin(u.y * 22. + uTime * 2.1), cos(u.x * 18. + uTime * 1.7)) * .0035; vec3 c = texture2D(tDiffuse, uw).rgb;
     if (uS.z > 0.) { vec2 d = (uS.xy - u) / 22.; vec3 r = vec3(0.); vec2 p = u + d * fract(sin(dot(gl_FragCoord.xy, vec2(12.9898,78.233))) * 43758.5); float k = 1.; for (int i = 0; i < 20; i++) { p += d; vec3 s = texture2D(tDiffuse, clamp(p, .002, .998)).rgb; r += max(s - .85, 0.) * k * smoothstep(.24, .08, distance(p, uS.xy)); k *= .93; } c += min(r / 20., vec3(.6)) * vec3(1.,.78,.5) * uS.z * .75; }
     c = mix(c, c * vec3(.42,.95,1.02) + vec3(.0,.03,.04), uUnder); c = aces(c * uA); c = mix(c, vec3(dot(c, vec3(.25,.55,.2))) * vec3(.72,.86,1.18), uCool); c = pow(c, vec3(1. / 2.2));
-    float l = dot(c, vec3(.3,.6,.1)); c = mix(vec3(l), c, 1.14); c = mix(c, c * c * (3. - 2. * c), .42); c *= vec3(1.02, 1., .985);
+    float l = dot(c, vec3(.3,.6,.1)); float gg = max(0., c.g - max(c.r, c.b)); c.r += gg * .30; c.g -= gg * .14; l = dot(c, vec3(.3,.6,.1)); c = mix(vec3(l), c, 1.08); c *= mix(vec3(.93,.97,1.10), vec3(1.07,1.01,.90), smoothstep(.10, .72, l)); c = mix(c, c * c * (3. - 2. * c), .42); c *= vec3(1.02, 1., .985);
     vec2 q = u - .5; c *= 1. - dot(q, q) * .42; gl_FragColor = vec4(c, 1.); }` };
 
 // ---- rain: short falling blocks around the camera ----
@@ -136,8 +139,8 @@ export function rain(n) {
 // ---- the clock and the weather ----
 const C = (r, g, b) => new THREE.Color(r, g, b), KEYS = [ // hour, sky top, sky low, horizon near sun, air, warm air, mist, mist near sun, light colour, light strength, fill, exposure
   [0, C(.006, .012, .045), C(.022, .040, .095), C(.03, .05, .11), C(.020, .034, .075), C(.03, .045, .09), C(.040, .058, .110), C(.05, .07, .13), C(.45, .60, 1), 1.35, 1.0, 1.14], [4.6, C(.010, .020, .07), C(.05, .07, .15), C(.12, .10, .16), C(.035, .05, .10), C(.08, .07, .11), C(.06, .08, .14), C(.10, .09, .14), C(.5, .62, 1), 1.1, .95, 1.1],
-  [5.8, C(.05, .12, .36), C(.42, .40, .56), C(1.25, .55, .34), C(.24, .30, .48), C(1.0, .52, .36), C(.40, .44, .60), C(1.1, .66, .5), C(1, .62, .42), 1.7, 1.25, .95], [7, C(.09, .24, .62), C(.52, .68, .92), C(1.25, .80, .50), C(.40, .55, .80), C(1.15, .80, .52), C(.62, .73, .90), C(1.2, .94, .72), C(1, .86, .70), 4.1, 2.1, .86],
-  [10, C(.08, .27, .70), C(.50, .72, 1), C(1.05, .92, .76), C(.42, .60, .86), C(.95, .88, .76), C(.66, .78, .95), C(1.05, .98, .88), C(1, .95, .86), 4.5, 2.3, .82], [14, C(.07, .26, .70), C(.50, .72, 1), C(1, .92, .78), C(.42, .60, .86), C(.95, .88, .74), C(.66, .78, .95), C(1.05, .98, .88), C(1, .96, .88), 4.6, 2.3, .80], [17.4, C(.09, .22, .56), C(.60, .62, .78), C(1.35, .74, .36), C(.44, .48, .66), C(1.3, .74, .40), C(.66, .64, .76), C(1.35, .84, .52), C(1, .76, .50), 3.9, 1.9, .86],
+  [5.8, C(.05, .12, .36), C(.42, .40, .56), C(1.25, .55, .34), C(.24, .30, .48), C(1.0, .52, .36), C(.40, .44, .60), C(1.1, .66, .5), C(1, .62, .42), 1.7, 1.25, .95], [7, C(.09, .24, .62), C(.52, .68, .92), C(1.25, .80, .50), C(.40, .55, .80), C(1.15, .80, .52), C(.62, .73, .90), C(1.2, .94, .72), C(1, .82, .62), 4.6, 2.45, .89],
+  [10, C(.08, .27, .70), C(.50, .72, 1), C(1.05, .92, .76), C(.42, .60, .86), C(.95, .88, .76), C(.66, .78, .95), C(1.05, .98, .88), C(1, .89, .72), 5.0, 2.65, .92], [14, C(.07, .26, .70), C(.50, .72, 1), C(1, .92, .78), C(.42, .60, .86), C(.95, .88, .74), C(.66, .78, .95), C(1.05, .98, .88), C(1, .91, .75), 5.1, 2.65, .90], [17.4, C(.09, .22, .56), C(.60, .62, .78), C(1.35, .74, .36), C(.44, .48, .66), C(1.3, .74, .40), C(.66, .64, .76), C(1.35, .84, .52), C(1, .74, .46), 4.4, 2.25, .87],
   [19, C(.06, .10, .32), C(.46, .34, .48), C(1.4, .48, .24), C(.26, .24, .40), C(1.1, .46, .30), C(.38, .34, .48), C(1.1, .54, .40), C(1, .50, .32), 1.7, 1.15, .95], [20.4, C(.016, .034, .12), C(.09, .10, .21), C(.26, .16, .20), C(.05, .065, .13), C(.14, .10, .14), C(.075, .09, .17), C(.14, .11, .17), C(.5, .62, 1), 1.2, 1.0, 1.1], [24, C(.006, .012, .045), C(.022, .040, .095), C(.03, .05, .11), C(.020, .034, .075), C(.03, .045, .09), C(.040, .058, .110), C(.05, .07, .13), C(.45, .60, 1), 1.35, 1.0, 1.14]];
 export function daylight() {
   const W = { clear: [0, 0, 1], cloudy: [.55, 0, 1.3], mist: [.35, 0, 7], rain: [.88, .62, 3], storm: [1, 1, 3.6] }, tmp = C(0, 0, 0), grey = C(0, 0, 0), S = { hour: 7, rate: 0, kind: 'clear', force: null, cover: 0, rain: 0, thick: 1, next: 0, flash: 0, bolt: 9, sun: { c: C(1, 1, 1), i: 4.1 }, fill: 2.1, exposure: .86, cool: 0, dir: LIGHT.clone(), onThunder: null };

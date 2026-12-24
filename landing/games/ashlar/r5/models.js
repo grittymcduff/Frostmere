@@ -39,6 +39,9 @@ export function house(seed, o = {}) {
   const dx = Math.round((x0 + x1) / 2 - 2), dy = B + 1; // door, step, lamp
   v.box(dx - 1, dy, z1 - 1, dx + 5, dy + 10, z1 + 1, TIMBER); v.box(dx, dy, z1 - 1, dx + 4, dy + 9, z1 + 1, 0); v.box(dx, dy, z1 - 1, dx + 4, dy + 9, z1, mix('#7b4a2a', '#6b3f24')(0.2)); v.set(dx + 3, dy + 4, z1, col('#d8a53a'));
   v.box(dx - 1, B - 1, z1, dx + 5, B + 1, z1 + 3, () => STONE(r())); v.box(dx + 6, dy + 7, z1, dx + 7, dy + 9, z1 + 1, col('#ffb347', 1));
+  { const q = rng(seed * 131 + 7), dk = mix('#6f7076', '#62636a', '#7c7d82'); v.box(x0 - 1, 0, z0 - 1, x1 + 1, B + 1, z1 + 1, (x, y, z) => (x < x0 || x >= x1 || z < z0 || z >= z1 ? (z === z1 && x >= dx - 1 && x < dx + 5 ? undefined : dk(q())) : undefined));
+    v.box(dx - 2, B - 1, z1 + 1, dx + 6, B, z1 + 4, () => STONE(q()));
+    if (seed % 3 !== 1) { const side = q() < .5 ? x0 - 1 : x1, zc0 = z0 + 3 + (q() * (dp - 12) | 0), top = 7 + (q() * (wallH - 8) | 0); for (let y = 0; y < top; y++) { const wd = 5 * (1 - y / top) + 1.5; for (let z = -6; z < 7; z++) if (Math.abs(z + Math.sin(y * .7) * 1.2) < wd && q() < .82) { const X = side + (y > 13 && fl > 1 ? (side < x0 ? -1 : 1) : 0); v.set(X, B + 1 + y, zc0 + z, MOSS(q())); } } } }
   // stepped roof, ridge along x
   const y0 = B + 3 + fl * fh, zc = (z0 + z1) / 2, half = dp / 2 + P;
   for (let i = 0; i <= half; i++) {
@@ -65,6 +68,7 @@ export function church(big) {
   v.box(8, 0, 6, 36, B + h, 66, () => (r() < .12 ? STONE(r()) : PALE(r())));
   for (let i = 0; i < 17; i++) { v.box(5 + i, B + h - 2 + Math.floor(i * 1.3), 4, 6 + i, B + h + Math.floor(i * 1.3) + 1, 68, () => rf(r())); v.box(38 - i, B + h - 2 + Math.floor(i * 1.3), 4, 39 - i, B + h + Math.floor(i * 1.3) + 1, 68, () => rf(r())); v.box(6 + i, B + h - 3 + Math.floor(i * 1.3), 6, 38 - i, B + h - 1 + Math.floor(i * 1.3), 8, st); }
   for (let i = 0; i < 5; i++) for (const x of [7, 36]) { v.box(x - 1, 0, 8 + i * 12, x + 2, B + h - 8, 11 + i * 12, st); v.box(x === 7 ? 8 : 35, B + 8, 13 + i * 12, x === 7 ? 9 : 36, B + 22, 16 + i * 12, WIN); }
+  { const q = rng(5), dk = mix('#77787c', '#6a6b70', '#85868a'); v.box(6, 0, 5, 38, B + 2, 65, (x, y, z) => (x < 8 || x > 35 || z < 6 ? dk(q()) : undefined)); v.box(11, 0, 62, 33, B + 2, 84, (x, y, z) => ((x < 12 || x > 31 || z > 82) && !(z > 80 && x > 17 && x < 27) ? dk(q()) : undefined)); v.box(17, B - 1, 83, 27, B, 87, () => STONE(q())); }
   const t = B + (big ? 72 : 56); v.box(13, 0, 64, 31, t, 82, () => (r() < .12 ? STONE(r()) : PALE(r()))); for (const x of [12, 29]) for (const z of [63, 80]) v.box(x, 0, z, x + 3, t + 4, z + 3, st);
   v.box(19, B, 81, 25, B + 11, 83, 0); v.box(19, B, 80, 25, B + 11, 81, TIMBER2); v.box(17, B + 22, 81, 27, B + 32, 83, (x, y) => (Math.hypot(x - 21.5, y - B - 26.5) < 4.6 ? WIN : undefined)); for (const z of [63, 81]) v.box(19, t - 14, z, 25, t - 3, z + 2, WINF); for (const x of [12, 30]) v.box(x, t - 14, 70, x + 2, t - 3, 76, WINF);
   const H = big ? 52 : 40; for (let y = 0; y < H; y++) { const q = 10 * (1 - y / H); v.box(22 - q, t + y, 73 - q, 22 + q, t + y + 1, 73 + q, (x, Y, z) => (Math.abs(x + .5 - 22) + Math.abs(z + .5 - 73) < q * 1.5 + 1 ? TEAL(r()) : undefined)); } v.box(21, t + H - 1, 72, 23, t + H + 5, 74, GOLD);
@@ -285,6 +289,15 @@ export function shopSign(text, plain) { // plain: a bare wooden trail sign
 }
 
 // ---------- the cabin, the woods and the Ancient Ring ----------
+// small things that stand against a wall, back edge at z = 0
+export function lean(kind) {
+  const r = rng(900 + kind * 17); let v; const LF = mix('#4f7f38', '#5c8f40', '#467232');
+  if (kind === 0) { v = new Vox(18, 9, 8); for (const [x, z, R] of [[4, 3.6, 3.8], [9, 4, 4], [14, 3.6, 3.7]]) v.ball(x, 3.4, z, R, () => LF(r()), 1.05); for (let i = 0; i < 16; i++) { const x = 1 + (r() * 16 | 0); for (let y = 8; y > 2; y--) if (v.get(x, y, 5)) { v.set(x, y, 5, col(r() < .5 ? '#f2d4e0' : '#e8a0b8')); break; } } }
+  if (kind === 1) { v = new Vox(20, 7, 6); v.box(0, 0, 0, 20, 2, 6, () => STONE(r())); v.box(1, 1, 1, 19, 2, 5, col('#4b3524')); const F = ['#d9455f', '#f0c23c', '#f4f0e6', '#8a5cc8'].map(c => col(c)); for (let x = 1; x < 19; x++) for (let z = 1; z < 5; z++) if (r() < .6) { const h = 2 + (r() * 3 | 0); v.box(x, 2, z, x + 1, h, z + 1, LF(r())); if (r() < .55) v.set(x, h, z, F[(x / 5 | 0) % 4]); } }
+  if (kind === 2) { v = new Vox(20, 13, 7); for (let y = 0; y < 4; y++) for (let x = 0; x < 6; x++) { const X = 1 + x * 3 + (y & 1), Y = y * 3; if (X > 17) continue; v.box(X, Y, 1, X + 2, Y + 2, 7, () => TIMBER2); v.box(X, Y, 6, X + 2, Y + 2, 7, () => (r() < .6 ? col('#c49a68') : col('#b08655'))); } v.box(0, 0, 1, 1, 12, 6, TIMBER); v.box(19, 0, 1, 20, 12, 6, TIMBER); }
+  if (kind === 3) { v = new Vox(16, 11, 9); for (let k = 0; k < 8; k++) v.ball(4, k + .5, 4.5, k === 0 || k === 7 ? 3 : 3.7, k === 2 || k === 5 ? col('#3d3a3a') : BARK(r()), .14); v.box(9, 0, 1, 15, 6, 7, (x, y, z) => ((y === 0 || y === 5) || x === 9 || x === 14 ? TIMBER2 : col('#8a6242'))); }
+  return { vox: v, size: .13, origin: [v.nx / 2, 0, 0], w: v.nx * .13, d: v.nz * .13 };
+}
 const LOGS = mix('#7a5638', '#6d4b30', '#866042'), PLANK = mix('#9a7550', '#8c6845', '#a5805a'), GLYPHC = col('#41f0e0', 1);
 export const GLYPHS = [ // sun, water, mountain, eye
   '0001000 0100010 0011100 1011101 0011100 0100010 0001000', '0000000 0100010 1010101 0001000 0100010 1010101 0001000', '0001000 0010100 0010100 0100010 0101010 1000001 1111111', '0000000 0011100 0100010 1001001 0100010 0011100 0000000'].map(g => g.split(' '));
@@ -293,6 +306,7 @@ export function cabin() { // 9 by 7.5 m, door towards -z; the roof is a second m
   v.box(0, 0, 0, W, 5, D, () => STONE(r())); v.box(0, 5, 0, W, 6, D, (x, y, z) => (z % 4 === 0 ? TIMBER2 : PLANK(r())));
   v.box(0, 6, 0, W, 18, D, (x, y, z) => (x < 2 || z < 2 || x > W - 3 || z > D - 3 ? logc(y) : 0));
   for (const x of [0, W - 2]) for (const z of [0, D - 2]) v.box(x, 6, z, x + 2, 19, z + 2, TIMBER);
+  for (let x = 0; x < W; x++) for (let z = 0; z < D; z++) if ((x === 0 || z === 0 || x === W - 1 || z === D - 1) && !(z === 0 && x > 13 && x < 22)) v.box(x, 6, z, x + 1, 7 + (r() < .35 ? 1 : 0), z + 1, () => STONE(r()));
   v.box(14, 6, 0, 22, 17, 2, TIMBER); v.box(15, 6, 0, 21, 16, 2, 0);
   const pane = col('#ffe2a0', 1); for (const [x, z, a] of [[0, 11, 1], [W - 2, 4, 1], [6, 0, 0], [26, 0, 0]]) { if (a) { v.box(x, 9, z - 1, x + 2, 15, z + 7, TIMBER); v.box(x, 10, z, x + 2, 14, z + 6, (q, y, k) => (k === z + 3 || y === 12 ? TIMBER2 : pane)); } else { v.box(x - 1, 9, z, x + 7, 15, z + 2, TIMBER); v.box(x, 10, z, x + 6, 14, z + 2, (q, y) => (q === x + 3 || y === 12 ? TIMBER2 : pane)); } }
   v.box(30, 6, 12, 34, 18, 22, () => STONE(r())); v.box(29, 12, 12, 34, 13, 22, () => PALE(r())); v.box(30, 6, 15, 33, 11, 19, 0); v.box(29, 6, 14, 31, 7, 20, () => PALE(r())); // hearth

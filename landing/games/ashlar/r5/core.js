@@ -93,7 +93,8 @@ export function makeCore() {
     if (cd < 1.75) {
       const k = 1 - ss(0.95, 1.24, cd);
       const col = hash(floor(x / 5), floor(z / 5)) * 0.6 + hash(floor(x / 13), floor(z / 13) + 40) * 0.8 - 0.2, skirt = (1 - ss(1.02, 1.6, cd)) * 46;
-      const lift = lerp(h + skirt * (0.4 + col), TOP - 0.2, k) + (k > 0.02 && k < 0.98 ? (col - 0.5) * 46 * sin(k * PI) : 0);
+      let lift = lerp(h + skirt * (0.4 + col), TOP - 0.2, k) + (k > 0.02 && k < 0.98 ? (col - 0.5) * 46 * sin(k * PI) : 0);
+      if (k > 0.015 && k < 0.985) { const st = 15, o = hash(floor(x / 17), floor(z / 17) + 7) * st, u = (lift + o) / st, f = u - floor(u); lift = lerp(lift, (floor(u) + ss(0.52, 0.94, f)) * st - o, 0.92 * min(1, (0.985 - k) * 12)); } // ledges for moss, pines and falling water
       h = max(h, min(lift, TOP));
     }
     // the ruin hill
@@ -133,11 +134,27 @@ export function makeCore() {
   };
   const roadD = (x, z) => field(fRoad, x, z, 99), rivD = (x, z) => field(fRiv, x, z, 99);
 
+  // Marks left by what was built: [x, z, half width, half depth, y, kind]. 1 = house, 2 = stepping path, 3 = tree, 4 = great walls, 5 = level pad only
+  const marks = new Map(), M0 = { w: 99, y: 0, p: 99, t: 99 }, mk = (i, j) => i * 8192 + j;
+  const stamp = list => { for (const s of list) { const r = s[5] === 2 || s[5] === 3 ? 2 : 4; for (let i = floor((s[0] - s[2] - r) / 16); i <= floor((s[0] + s[2] + r) / 16); i++) for (let j = floor((s[1] - s[3] - r) / 16); j <= floor((s[1] + s[3] + r) / 16); j++) { const k = mk(i, j); marks.has(k) ? marks.get(k).push(s) : marks.set(k, [s]); } } };
+  const mark = (x, z) => {
+    M0.w = M0.p = M0.t = 99; const l = marks.get(mk(floor(x / 16), floor(z / 16))); if (!l) return M0;
+    for (const s of l) {
+      const dx = abs(x - s[0]) - s[2], dz = abs(z - s[1]) - s[3], k = s[5];
+      if (k === 2 || k === 3) { const d = hypot(x - s[0], z - s[1]) - s[2]; if (k === 2) { if (d < M0.p) M0.p = d; } else if (d < M0.t) M0.t = d; }
+      else { const d = dx > 0 && dz > 0 ? hypot(dx, dz) : max(dx, dz); if (d < M0.w) { M0.w = d; M0.y = s[4]; M0.k = k; } }
+    }
+    return M0;
+  };
+  // soft dark contact under walls and trunks, in a few flat steps so faces still merge
+  const contact = (x, z) => { const m = mark(x, z); let k = 1; if (m.k !== 5 && m.w > -.6 && m.w < 1.6) k = .56 + .44 * max(0, m.w) / 1.6; if (m.t < 1.5) k = min(k, .66 + .34 * max(0, m.t) / 1.5); return min(1, floor(k * 8 + .5) / 8); };
+
   const height = (x, z) => {
     let h = natural(x, z);
     const rd = roadD(x, z);
     if (rd < 13) h = lerp(field(fRoadY, x, z, h), h, ss(0.4, 13, rd));
     const rv = rivD(x, z);
+    const m = mark(x, z); if (m.w < 3 && m.k !== 4) h = lerp(h, m.y - .02, (1 - ss(.7, 3, m.w)) * (m.k === 5 ? 1 : ss(-.1, 1.4, rd)));
     if (rv < 14) { const n = (hash(floor(x / 1.5), floor(z / 1.5)) - 0.5) * 2.4; const c = ss(-5, 1.5, rv + n); h = lerp(1.5, max(h, 8.4), c); }
     return h;
   };
@@ -153,7 +170,7 @@ export function makeCore() {
   };
 
   // --- ground colours (sRGB) ---
-  const G = [[104, 134, 60], [90, 120, 54], [124, 146, 68], [78, 106, 52]], R = [[122, 122, 124], [104, 106, 110], [138, 136, 134], [92, 94, 98]];
+  const G = [[108, 126, 56], [94, 114, 50], [128, 138, 64], [80, 100, 48]], R = [[122, 122, 124], [104, 106, 110], [138, 136, 134], [92, 94, 98]];
   const C = [[142, 136, 124], [122, 119, 112], [158, 150, 134], [108, 106, 102]], D = [[122, 96, 66], [108, 84, 58]], W = [[236, 242, 250], [222, 232, 246]];
   const CROPS = [[206, 172, 74], [92, 150, 52], [168, 186, 70], [128, 104, 66], [150, 116, 168]];
   const colour = (x, z, h, slope, cell) => {
@@ -161,14 +178,25 @@ export function makeCore() {
     const rd = roadD(x, z), rv = rivD(x, z);
     if (h < 7.6 && rv < 8) return v < 0.5 ? R[1] : v < 0.8 ? [150, 138, 108] : R[3];
     if (rd < 0.2 + v * 0.9 && (z > 24 || (z > 14 && v < 0.4))) return v < 0.12 ? C[3] : v < 0.3 ? G[3] : D[v < 0.65 ? 0 : 1];
-    if (rd < 0.2 + v * 0.9) return C[(v * 37 % 4) | 0];
+    const mk1 = mark(x, z), dw = mk1.k === 5 ? 99 : mk1.w, dp = mk1.p, dt = mk1.t;
+    if (cell > 1.1) { if (rd < 0.2 + v * 0.9) return C[(v * 37 % 4) | 0]; }
+    else if (rd < 0.75) { // laid paving in courses, with a kerb along both sides
+      if (rd > 0.2) return v < 0.5 ? R[1] : R[3];
+      const j = floor(z), i = floor((x + (j & 1) * 0.5)), q = hash(i, j + 31); return q < 0.07 && v < 0.5 ? R[0] : C[(q * 37 % 4) | 0];
+    }
+    if (dw < 3 && h < 200) { // trodden, stony ground around the foot of a wall
+      if (dw < 0.55) return v < 0.45 ? R[1] : v < 0.8 ? R[3] : D[1];
+      if (dw < 0.8 + 0.9 * noise(x * 0.5, z * 0.5) + v * 0.3) return mk1.k === 4 ? R[(v * 53 % 4) | 0] : v < 0.3 ? C[3] : D[v < 0.7 ? 0 : 1];
+    }
+    if (dp < 0) return v < 0.72 ? C[(hash(floor(x), floor(z)) * 37 % 4) | 0] : D[1];
+    if (dt < 0.35 + v * 0.5) return D[v < 0.5 ? 0 : 1];
     const snow = 330 + (n - 0.5) * 150 + slope * 45;
     if (h > snow) return slope > 1.9 ? R[v < 0.5 ? 0 : 1] : W[v < 0.7 ? 0 : 1];
-    if (slope > 1.15 + (v - 0.5) * 0.5) return v > 0.86 ? G[3] : R[(v * 53 % 4) | 0];
+    if (slope > 1.15 + (v - 0.5) * 0.5) return h < 240 && noise(x * 0.075, z * 0.075) + (hash(floor(x / 2), floor(z / 2)) - 0.5) * 0.5 > 0.52 ? G[v < 0.6 ? 3 : 1] : R[(v * 53 % 4) | 0];
     const c = crop(x, z);
     if (c) { const row = floor(z / max(1, cell)) & 1; return c === 4 ? D[row] : row ? CROPS[c - 1] : G[1]; }
-    if (rd < 9 && h < 40 && z < -300 && v < 0.55 - rd * 0.05) return v < 0.25 ? D[0] : C[1];
-    if (rv < 5 && v < 0.4) return R[(v * 40 % 4) | 0];
+    if (rd < 7 && h < 40 && z < -300 && noise(x * 0.23 + 7, z * 0.23) > 0.60 + rd * 0.035 && v < 0.8) return v < 0.16 ? C[3] : D[v < 0.5 ? 0 : 1];
+    if (rv < 0.9 + v || (rv < 6 && v < 0.8 && noise(x * 0.27 + 9, z * 0.27) > 0.54 + rv * 0.03)) return R[(v * 40 % 4) | 0];
     if (h > 210) return v < ss(210, 330, h) ? R[(v * 53 % 4) | 0] : G[3];
     return G[n > 0.62 ? (v < 0.6 ? 2 : 0) : n < 0.36 ? (v < 0.6 ? 3 : 1) : v < 0.5 ? 0 : v < 0.8 ? 1 : 2];
   };
@@ -195,7 +223,7 @@ export function makeCore() {
         const k = j * M + i, h = H[k], x = ox + (i - 0.5) * cell, z = oz + (j - 0.5) * cell;
         const e = H[k + 1], w = H[k - 1], s = H[k + M], n = H[k - M];
         const slope = max(abs(F[k + 1] - F[k - 1]), abs(F[k + M] - F[k - M])) / (2 * cell);
-        const c = colour(x, z, F[k], slope, cell), m = macro(i, j), y = h + 1 - lo;
+        const c = colour(x, z, F[k], slope, cell), m = macro(i, j) * (cell > 2 ? 1 : contact(x, z)), y = h + 1 - lo;
         const oc = (p, q, r) => 1 - 0.13 * ((p > h) + (q > h) + (r > h && !(p > h && q > h) ? 1 : 0) + (p > h && q > h ? 1 : 0));
         const a00 = oc(w, n, H[k - M - 1]), a01 = oc(w, s, H[k + M - 1]), a11 = oc(e, s, H[k + M + 1]), a10 = oc(e, n, H[k - M + 1]);
         if (a00 + a01 + a10 + a11 > 3.99) {
@@ -207,7 +235,7 @@ export function makeCore() {
         const wall = (nh, edge, nx, nz, x0, z0, x1, z1) => {
           const bot = min(nh, edge ? h - 5 : h); if (bot >= h) return;
           room(); const drop = (h - nh) * ch, grassy = c === G[0] || c === G[1] || c === G[2] || c === G[3];
-          const v = hash(floor(x / cell) + nx * 3, floor(z / cell) + 9), sc = drop > 1.6 && c !== W[0] ? R[(v * 53 % 4) | 0] : grassy ? (v < 0.4 ? D[0] : G[3]) : c;
+          const v = hash(floor(x / cell) + nx * 3, floor(z / cell) + 9), sc = drop > 1.6 && c !== W[0] ? ((grassy && v < 0.3) || (h * ch < 170 && noise(x * 0.055 + 3, z * 0.055 + h * ch * 0.03) > 0.63 && v < 0.6) ? G[v < 0.3 ? 3 : 1] : R[(v * 53 % 4) | 0]) : grassy ? (v < 0.4 ? D[0] : G[3]) : c;
           const yb = max(1, bot + 1 - lo), kt = m * 0.98, kb = m * 0.66;
           vert(x0, yb, z0, nx, 0, nz, sc, kb); vert(x1, yb, z1, nx, 0, nz, sc, kb); vert(x1, y, z1, nx, 0, nz, sc, kt); vert(x0, y, z0, nx, 0, nz, sc, kt);
         };
@@ -221,5 +249,5 @@ export function makeCore() {
     return { pos: pos.slice(0, nv * 4), nor: nor.slice(0, nv * 4), col: col.slice(0, nv * 4), idx, y: lo * ch, ch };
   };
 
-  return { height, natural, roadD, rivD, crop, noise, fbm, hash, ss, clamp, lerp, chunk, paths, PLAZAS, WATER, FLOOR, TOP, CASTLE, RUINS, CABIN, fields: { fRiv, fRoad, S, X0, Z0, NX, NZ } };
+  return { stamp, mark, height, natural, roadD, rivD, crop, noise, fbm, hash, ss, clamp, lerp, chunk, paths, PLAZAS, WATER, FLOOR, TOP, CASTLE, RUINS, CABIN, fields: { fRiv, fRoad, S, X0, Z0, NX, NZ } };
 }
