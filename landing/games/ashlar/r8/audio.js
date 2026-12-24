@@ -13,7 +13,7 @@ export function makeAudio() {
       noiseBuf = ac.createBuffer(1, ac.sampleRate * 3, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       const ir = ac.createBuffer(2, ac.sampleRate * 3.2, ac.sampleRate); for (let c = 0; c < 2; c++) { const q = ir.getChannelData(c); for (let i = 0; i < q.length; i++) q[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / q.length, 2.6); } wet = ac.createConvolver(); wet.buffer = ir; const wg = ac.createGain(); wg.gain.value = .5; wet.connect(wg); wg.connect(out);
       loop('wind', 420, .5, 'lowpass'); loop('high', 1500, .8, 'bandpass'); loop('water', 900, .4, 'bandpass'); loop('fire', 240, .6, 'lowpass'); loop('town', 520, 1.2, 'bandpass'); loop('rain', 2600, .3, 'bandpass'); loop('drip', 700, .3, 'lowpass'); },
-    toggle() { on = !on; if (ac) out.gain.setTargetAtTime(on ? .8 : 0, ac.currentTime, .1); return on; },
+    hold(v) { if (!ac) return; if (v) ac.suspend?.(); else ac.resume?.(); }, toggle() { on = !on; if (ac) out.gain.setTargetAtTime(on ? .8 : 0, ac.currentTime, .1); return on; },
     music(v) { want = v; },
     // place: { wind, water, fire, town, birds } each 0..1
     update(t, dt, p) { if (!ac || ac.state !== 'running') return; const now = ac.currentTime, set = (n, v) => loops[n].g.gain.setTargetAtTime(v, now, .6);
