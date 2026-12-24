@@ -5,12 +5,13 @@ import { blockMaterial } from './voxel.js';
 
 export class Ground {
   constructor(scene, Q) {
-    this.scene = scene; this.N = Q.cells; this.split = Q.split; this.cell = Q.cell; this.mat = blockMaterial({ grain: Q.cell / 2, world: true }); this.tiles = new Map(); this.busy = 0; this.queue = []; this.made = 0;
-    const src = `const core=(${makeCore.toString()})();onmessage=e=>{const [k,x,z,c,n]=e.data;const m=core.chunk(x,z,c,n);postMessage([k,m],[m.pos.buffer,m.nor.buffer,m.col.buffer,m.idx.buffer])}`;
+    this.scene = scene; this.N = Q.cells; this.split = Q.split; this.cell = Q.cell; this.mat = blockMaterial({ grain: Q.cell > .3 ? .25 : .2, world: true, moss: .5, cob: .23 }); this.tiles = new Map(); this.busy = 0; this.queue = []; this.made = 0;
+    const src = `const core=(${makeCore.toString()})();onmessage=e=>{if(e.data.stamp){core.stamp(e.data.stamp);return}const [k,x,z,c,n]=e.data;const m=core.chunk(x,z,c,n);postMessage([k,m],[m.pos.buffer,m.nor.buffer,m.col.buffer,m.idx.buffer])}`;
     const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
     this.workers = Array.from({ length: Q.workers }, () => { const w = new Worker(url); w.load = 0; w.onmessage = e => { w.load--; this.receive(e.data); }; return w; });
     this.root = { x: -4096, z: -6144, s: 8192, k: 'r' };
   }
+  stamp(list) { for (const w of this.workers) w.postMessage({ stamp: list }); }
   receive([k, m]) {
     const t = this.tiles.get(k); if (!t) return; const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(m.pos, 4)); g.setAttribute('normal', new THREE.BufferAttribute(m.nor, 4, true)); g.setAttribute('color', new THREE.BufferAttribute(m.col, 4, true)); g.setIndex(new THREE.BufferAttribute(m.idx, 1)); g.computeBoundingSphere();
@@ -63,7 +64,7 @@ export class Crowd { // one model, many places; each place picks a level of deta
       if (d > 12) { const slack = it.r + (d < 95 ? 16 : 0); let out = false; for (let i = 0; i < 4; i++) { const p = P[i]; if (p.normal.x * it.x + p.normal.y * it.y + p.normal.z * it.z + p.constant < -slack) { out = true; break; } } if (out) continue; }
       if (this.hide && d < 34 && sight) {
         const q = Math.max(0, Math.min(.85, (dx * sight.x + dz * sight.z) / (sight.x * sight.x + sight.z * sight.z))), wide = this.hide * (1 + 1.1 * Math.max(0, Math.min(1, (17 - d) / 7))), h = (Math.hypot(dx - q * sight.x, dz - q * sight.z) / wide - .55) / .45;
-        if (h <= .02) continue; if (h < 1) { this.put(0, it, h, d); continue; }
+        if (h <= .02) continue; if (h < 1) { let l = 0; while (d > D[l]) l++; this.put(l, it, h, d); continue; }
       }
       let l = 0; while (d > D[l]) l++; const f = (D[l] - d) / (D[l] * .22);
       if (f >= 1) this.put(l, it, 0, d); else { this.put(l, it, Math.max(f, .001), d); if (l < last) this.put(l + 1, it, -Math.max(f, .001), d); }
