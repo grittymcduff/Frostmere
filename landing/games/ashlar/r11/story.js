@@ -4,7 +4,7 @@ import * as M from './models.js';
 import { mesh, blockMaterial } from './voxel.js';
 const $ = i => document.getElementById(i), V = (x, y, z) => new THREE.Vector3(x, y, z), ease = t => t * t * (3 - 2 * t);
 export const ORDER = [2, 0, 3]; // mountain, sun, eye
-const KEEP = [['Tin soldier', 'Left behind at an old camp.', -64, -124], ["Miller's weight", 'Brass, and heavier than it looks.', 304, -393], ['Coin of two kings', 'Two faces, both scratched out.', 86.5, -538], ['A very good bone', "Found outside Charlie's.", 55, -565], ["Fisher's whistle", 'Still plays one note.', 187, -969], ['Bell clapper', 'From a bell that no longer hangs.', 97, -858], ['Checkpoint seal', "Wax from the King's Road.", 193, -1291], ['Blue rose', 'It grows only in the castle garden.', 474, -1370]];
+const KEEP = [['Tin soldier', 'Left behind at an old camp.', -66, -132], ["Miller's weight", 'Brass, and heavier than it looks.', 304, -393], ['Coin of two kings', 'Two faces, both scratched out.', 86.5, -538], ['A very good bone', "Found outside Charlie's.", 55, -565], ["Fisher's whistle", 'Still plays one note.', 187, -969], ['Bell clapper', 'From a bell that no longer hangs.', 97, -858], ['Checkpoint seal', "Wax from the King's Road.", 193, -1291], ['Blue rose', 'It grows only in the castle garden.', 474, -1370]];
 
 export function createStory(G) {
   const { scene, core, rect, G2, groundAt, audio } = G, C = core.CABIN, RX = core.RUINS.x, RZ = core.RUINS.z;
@@ -28,7 +28,7 @@ export function createStory(G) {
   const tp = core.paths[core.paths.length - 2].pts, at = z => tp.reduce((b, p) => (Math.abs(p[1] - z) < Math.abs(b[1] - z) ? p : b)), lg = at(47), logM = M.fallenTree(), log = add(logM, lg[0], G2(lg[0], lg[1]) + .1, lg[1], .08), logR = rect(lg[0], lg[1], 8, 1.3, 'log');
   { const s = M.shopSign('CROWNWATCH', 1), p = at(27), x = p[0] - 3.1, y = G2(x, p[1]); add(s, x, y + 1.1, p[1], .3); signAt = { x, z: p[1], a: .3 }; const post = new THREE.Mesh(new THREE.BoxGeometry(.16, 2.1, .16), G.airy(new THREE.MeshLambertMaterial({ color: 0x4a3526 }))); post.position.set(x, y + 1, p[1] - .12); post.castShadow = true; scene.add(post); }
   { const p = at(66), c = M.prop('cart'), o = add(c, p[0] - 3.2, G2(p[0] - 3.2, p[1]) - .25, p[1], .7); o.rotation.z = .28; for (let i = 0; i < 7; i++) { const q = at(80 - i * 1.7), r = M.prop('rocks'); add(r, q[0] + 2.7, G2(q[0] + 2.7, q[1]) - .1, q[1], i * 1.57); } }
-  { const x = -64, z = -128, y = G2(x, z); add(M.tent(), x, y, z, .5); rect(x, z, 2.4, 2.4); add(M.embers(), x + 1, G2(x + 1, z + 4), z + 4); }
+  { const x = -65, z = -133, y = Math.min(G2(x, z), G2(x - 1.2, z - 1.2), G2(x + 1.2, z + 1.2)) + .02; add(M.tent(), x, y, z, .5); rect(x, z, 2.4, 2.4); add(M.embers(), x + 1.6, G2(x + 1.6, z + 3), z + 3); }
   // ---- the ring ----
   const PX = [-5, 0, 5], ay = G2(RX, RZ + 27), pils = PX.map((x, i) => { const o = add(M.pillar(), RX + x, G2(RX + x, RZ + 18), RZ + 18 + Math.abs(x) * .25); rect(RX + x, RZ + 18 + Math.abs(x) * .25, 1.4, 1.4); return { o, x: RX + x, z: RZ + 18 + Math.abs(x) * .25, a: -S.pil[i] * Math.PI / 2 }; });
   add(M.altar(), RX, ay, RZ + 27); rect(RX, RZ + 27, 2.4, 2.4); const placed = add(rel, RX, ay + 1.5, RZ + 27); placed.visible = false;
