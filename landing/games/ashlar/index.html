@@ -86,12 +86,12 @@ body.touch #keys{display:none} body:not(.touch) #jump{display:none}
   <div id="book" class="page"><b></b><p></p><small>Tap to close</small></div>
   <div id="card" class="page shade"><b>The bell is answered</b><p>The gates remember their song, and the river is quiet. The road home goes through Bellwater, and nobody is in a hurry.</p><p>For Brady, and for Charlie.</p><small>Tap to keep wandering</small></div>
   <div id="say" class="shade" aria-live="polite"><span id="who"></span><span id="words"></span></div>
-  <div id="keys" class="shade">W A S D to move, drag to look, Shift to run, Space to jump<br>E to use, Q to switch, F to send Charlie looking, R to follow a road, J for the journal<br>X or click to swing, H for your horse, C to dive, Esc for the menu</div>
+  <div id="keys" class="shade">W A S D to move, drag to look, Shift to run, Space to jump<br>E to use, Q to switch, F to send Charlie looking, R to follow a road, J for the journal<br>T to do something together, X or click to swing, H for your horse, C to dive, Esc for the menu</div>
   <button id="act" hidden><kbd>E</kbd><span></span></button>
   <div id="slab" aria-label="Mountain, sun, eye"></div>
   <div id="menu"><b>Follow the road to</b><button data-to="market">Market Square</button><button data-to="mill">The watermill</button><button data-to="ring">The Ancient Ring</button><button data-to="cave">The cave on the King's Road</button><button data-to="bridge">The Great Bridge</button><button data-to="castle">Crownwatch Castle</button><button data-to="cabin">The cabin</button></div>
   <div id="fade"></div>
-  <div id="btns"><button id="jbtn">Journal</button><button id="find">Find it, Charlie</button><button id="swap">Play as Dad</button><button id="horse" hidden>Horse</button><button id="dive" hidden>Dive</button><button id="attack" hidden>Swing</button><button id="jump">Jump</button><button id="run" aria-pressed="false">Run</button><button id="auto" aria-pressed="false">Follow the road</button></div>
+  <div id="btns"><button id="jbtn">Journal</button><button id="find">Find it, Charlie</button><button id="swap">Play as Dad</button><button id="horse" hidden>Horse</button><button id="dive" hidden>Dive</button><button id="team" hidden>Shoulders</button><button id="attack" hidden>Swing</button><button id="jump">Jump</button><button id="run" aria-pressed="false">Run</button><button id="auto" aria-pressed="false">Follow the road</button></div>
   <button id="mbtn">Menu</button><button id="sound" hidden>Sound on</button>
   <div id="stick"><i></i></div>
 </div>
@@ -125,7 +125,7 @@ body.touch #keys{display:none} body:not(.touch) #jump{display:none}
   <div class="col"><button id="pgo">Keep playing</button><button id="psave">Save game</button><button id="pjour">Journal</button><button id="ptog">Invite a second player</button></div>
   <div class="opts"><button id="psound">Sound on</button><button id="ofight"></button><button id="oq"></button><button id="ofull"></button></div><small id="onote" role="status"></small>
   <div class="col"><button id="pquit">Save and quit to the title</button><button id="parc" hidden>Save and exit to the arcade</button></div>
-  <h3>Controls</h3><p class="mouse">W A S D to move, drag to look, Shift to run, Space to jump, E to use, Q to switch, F for Charlie, R to follow a road, J for the journal, X or click to swing, H for your horse, C to dive, Esc or P for this menu.</p><p class="thumb">Left side of the screen walks, and a full push runs. Drag the right side to look. The buttons do the rest.</p></div></div>
+  <h3>Controls</h3><p class="mouse">W A S D to move, drag to look, Shift to run, Space to jump, E to use, Q to switch, F for Charlie, R to follow a road, J for the journal, T to do something together, X or click to swing, H for your horse, C to dive, Esc or P for this menu.</p><p class="thumb">Left side of the screen walks, and a full push runs. Drag the right side to look. The buttons do the rest.</p></div></div>
 <div id="saves" class="over"><div role="dialog" aria-modal="true" aria-labelledby="sh"><h2 id="sh">Save your game</h2><p id="snote" role="status"></p><div id="slots" class="col"></div><div class="row"><button id="sx">Back</button></div></div></div>
 <div id="online"><div role="dialog" aria-label="Play together">
   <h2>Play together</h2><p>One of you is Dad, the other is Brady, each on your own screen. The code is private and only works while the game is open.</p>
@@ -137,6 +137,6 @@ body.touch #keys{display:none} body:not(.touch) #jump{display:none}
 <div id="err" role="alert"></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
 <script>addEventListener('error',e=>{if(e.target&&e.target.tagName==='LINK')return;const b=document.getElementById('err');b.style.display='block';b.textContent='The world could not be drawn: '+(e.message||'a file did not load')+'. Try reloading.'},true)</script>
-<script type="module" src="r11/main.js"></script>
+<script type="module" src="r12/main.js"></script>
 </body>
 </html>
