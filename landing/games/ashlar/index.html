@@ -87,12 +87,12 @@ body:not(.touch) #btns button[data-k]::after{content:attr(data-k);margin-left:.5
   <div id="book" class="page"><b></b><p></p><small>Tap to close</small></div>
   <div id="card" class="page shade"><b>Home</b><p>It was never lost, and it was never metal. It was three people talking over each other, all the way down, until the dark gave up on hearing the end.</p><p>For Kyle, for Brady, and for Charlie.</p><small>Tap to keep wandering</small></div>
   <div id="say" class="shade" aria-live="polite"><span id="who"></span><span id="words"></span></div>
-  <div id="keys" class="shade">W A S D to move, drag to look, Q to run or walk, Space to jump<br>E to use, Shift to switch between Dad and Brady, F for Find it, Charlie, R to follow a road, J for the journal<br>T to do something together, X or click to swing, hold X to charge, V or right mouse to block, Space to dodge in a fight, H for your horse, C to dive, Esc for the menu</div>
+  <div id="keys" class="shade">W A S D to move, drag to look, hold Shift to run, Space to jump<br>E to use, Tab to switch between Dad and Brady, F for Find it, Charlie, R to follow a road, J for the journal<br>T to do something together, X or click to swing, hold X to charge, V or right mouse to block, Space to dodge in a fight, H for your horse, C to dive, Esc for the menu</div>
   <button id="act" hidden><kbd>E</kbd><span></span></button>
   <div id="slab" aria-label="Mountain, sun, eye"></div>
   <div id="menu"><b>Follow the road to</b><button data-to="market">Market Square</button><button data-to="mill">The watermill</button><button data-to="ring">The Ancient Ring</button><button data-to="cave">The cave on the King's Road</button><button data-to="bridge">The Great Bridge</button><button data-to="castle">Crownwatch Castle</button><button data-to="cabin">The cabin</button></div>
   <div id="fade"></div>
-  <div id="btns"><button id="jbtn" data-k="J">Journal</button><button id="find" data-k="F">Find it, Charlie</button><button id="swap" data-k="Shift">Play as Dad</button><button id="horse" data-k="H" hidden>Horse</button><button id="dive" data-k="C" hidden>Dive</button><button id="team" data-k="T" hidden>Shoulders</button><button id="block" data-k="V" hidden>Block</button><button id="attack" data-k="X" hidden>Swing</button><button id="jump" data-k="Space">Jump</button><button id="run" data-k="Q" aria-pressed="false">Run</button><button id="auto" data-k="R" aria-pressed="false">Follow the road</button></div>
+  <div id="btns"><button id="jbtn" data-k="J">Journal</button><button id="find" data-k="F">Find it, Charlie</button><button id="swap" data-k="Tab">Play as Dad</button><button id="horse" data-k="H" hidden>Horse</button><button id="dive" data-k="C" hidden>Dive</button><button id="team" data-k="T" hidden>Shoulders</button><button id="block" data-k="V" hidden>Block</button><button id="attack" data-k="X" hidden>Swing</button><button id="jump" data-k="Space">Jump</button><button id="run" data-k="Shift" aria-pressed="false">Run</button><button id="auto" data-k="R" aria-pressed="false">Follow the road</button></div>
   <button id="mbtn">Menu</button><button id="sound" hidden>Sound on</button>
   <div id="stick"><i></i></div>
 </div>
@@ -138,6 +138,6 @@ body:not(.touch) #btns button[data-k]::after{content:attr(data-k);margin-left:.5
 <div id="err" role="alert"></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
 <script>addEventListener('error',e=>{if(e.target&&e.target.tagName==='LINK')return;const b=document.getElementById('err');b.style.display='block';b.textContent='The world could not be drawn: '+(e.message||'a file did not load')+'. Try reloading.'},true)</script>
-<script type="module" src="r14/main.js"></script>
+<script type="module" src="r15/main.js"></script>
 </body>
 </html>

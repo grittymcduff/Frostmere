@@ -5,37 +5,39 @@ import { blockMaterial } from './voxel.js';
 
 export class Ground {
   constructor(scene, Q) {
-    this.scene = scene; this.N = Q.cells; this.split = Q.split; this.cell = Q.cell; this.mat = blockMaterial({ grain: Q.cell > .3 ? .25 : .2, world: true, moss: .5, cob: .23 }); this.tiles = new Map(); this.busy = 0; this.queue = []; this.made = 0;
-    const src = `const core=(${makeCore.toString()})();onmessage=e=>{if(e.data.stamp){core.stamp(e.data.stamp);return}const [k,x,z,c,n]=e.data;const m=core.chunk(x,z,c,n);postMessage([k,m],[m.pos.buffer,m.nor.buffer,m.col.buffer,m.idx.buffer])}`;
+    this.scene = scene; this.N = Q.cells; this.split = Q.split; this.cell = Q.cell; this.mat = blockMaterial({ grain: Q.cell > .3 ? .25 : .2, world: true, moss: .5, cob: .23 }); this.tiles = new Map(); this.busy = 0; this.queue = []; this.came = []; this.made = 0; this.px = 1e9;
+    const src = `const core=(${makeCore.toString()})();onmessage=e=>{if(e.data.stamp){core.stamp(e.data.stamp);return}const [k,x,z,c,n]=e.data;const m=core.chunk(x,z,c,n);let a=1e9,b=-1e9;for(let i=1;i<m.pos.length;i+=4){const y=m.pos[i];if(y<a)a=y;if(y>b)b=y}m.lo=a;m.hi=b;postMessage([k,m],[m.pos.buffer,m.nor.buffer,m.col.buffer,m.idx.buffer])}`;
     const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
-    this.workers = Array.from({ length: Q.workers }, () => { const w = new Worker(url); w.load = 0; w.onmessage = e => { w.load--; this.receive(e.data); }; return w; });
+    this.workers = Array.from({ length: Q.workers }, () => { const w = new Worker(url); w.load = 0; w.onmessage = e => { w.load--; this.came.push(e.data); }; return w; });
     this.root = { x: -4096, z: -6144, s: 8192, k: 'r' };
   }
   stamp(list) { for (const w of this.workers) w.postMessage({ stamp: list }); }
   receive([k, m]) {
     const t = this.tiles.get(k); if (!t) return; const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(m.pos, 4)); g.setAttribute('normal', new THREE.BufferAttribute(m.nor, 4, true)); g.setAttribute('color', new THREE.BufferAttribute(m.col, 4, true)); g.setIndex(new THREE.BufferAttribute(m.idx, 1)); g.computeBoundingSphere();
+    g.setAttribute('position', new THREE.BufferAttribute(m.pos, 4)); g.setAttribute('normal', new THREE.BufferAttribute(m.nor, 4, true)); g.setAttribute('color', new THREE.BufferAttribute(m.col, 4, true)); g.setIndex(new THREE.BufferAttribute(m.idx, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(this.N / 2, (m.lo + m.hi) / 2, this.N / 2), Math.hypot(this.N * .75, (m.hi - m.lo) / 2 + 1));
     const o = new THREE.Mesh(g, this.mat), c = t.s / this.N; o.position.set(t.x, m.y, t.z); o.scale.set(c, m.ch, c); o.receiveShadow = true; o.castShadow = c <= 1; o.visible = false; o.matrixAutoUpdate = false; o.updateMatrix(); this.scene.add(o); t.mesh = o; t.wait = false; this.made++;
   }
-  want(n, d) { let t = this.tiles.get(n.k); if (!t) { t = { ...n, wait: true, sent: false }; this.tiles.set(n.k, t); } t.seen = this.frame; if (t.wait && !t.sent) this.queue.push([d, t]); return t; }
-  update(p) {
-    this.frame = (this.frame || 0) + 1; this.queue.length = 0; for (const t of this.tiles.values()) if (t.mesh) t.mesh.visible = false;
-    const visit = n => {
-      const dx = Math.max(n.x - p.x, 0, p.x - n.x - n.s), dz = Math.max(n.z - p.z, 0, p.z - n.z - n.s), d = Math.hypot(dx, dz, Math.max(0, p.y - 260) * .5), t = this.want(n, d - n.s * 4);
-      if (n.s > this.N * this.cell && d < n.s * this.split) {
-        const h = n.s / 2, ch = [0, 1, 2, 3].map(i => ({ x: n.x + (i & 1) * h, z: n.z + (i >> 1) * h, s: h, k: n.k + i }));
-        const ts = ch.map(c => this.want(c, d - c.s * 4)); if (ts.every(q => q.mesh)) { ch.forEach(visit); return; }
-      }
-      if (t.mesh) t.mesh.visible = true;
-    };
-    visit(this.root);
-    this.queue.sort((a, b) => a[0] - b[0]);
-    for (const [, t] of this.queue) { const w = this.workers.reduce((a, b) => (a.load <= b.load ? a : b)); if (w.load >= 2) break; w.load++; t.sent = true; w.postMessage([t.k, t.x, t.z, t.s / this.N, this.N]); }
-    if (this.frame % 60 === 0) for (const [k, t] of this.tiles) if (t.mesh && this.frame - t.seen > 900) { this.scene.remove(t.mesh); t.mesh.geometry.dispose(); this.tiles.delete(k); }
-    return this.queue.length;
+  // Only looked over again when you have moved a little or new ground has come in, and new ground is taken in a piece or two a frame.
+  update(p, all) {
+    this.frame = (this.frame || 0) + 1; const lots = all ? 99 : this.queue.length > 40 ? 6 : this.queue.length > 12 ? 2 : 1; let fresh = 0; for (; fresh < lots && this.came.length; fresh++) this.receive(this.came.shift());
+    if (!fresh && Math.abs(p.x - this.px) + Math.abs(p.y - this.py) + Math.abs(p.z - this.pz) < .8) { if (this.queue.length) this.send(); return this.queue.length + this.came.length; }
+    this.px = p.x; this.py = p.y; this.pz = p.z; this.queue.length = 0; for (const t of this.tiles.values()) { t.was = t.mesh ? t.mesh.visible : false; t.show = false; }
+    this.visit(this.root, p); for (const t of this.tiles.values()) if (t.mesh && t.was !== t.show) t.mesh.visible = t.show;
+    this.queue.sort((a, b) => a.d - b.d); this.send();
+    if (this.frame - (this.swept || 0) > 60) { this.swept = this.frame; for (const [k, t] of this.tiles) if (t.mesh && this.frame - t.seen > 900) { this.scene.remove(t.mesh); t.mesh.geometry.dispose(); this.tiles.delete(k); } }
+    return this.queue.length + this.came.length;
   }
+  away(n, p) { return Math.hypot(Math.max(n.x - p.x, 0, p.x - n.x - n.s), Math.max(n.z - p.z, 0, p.z - n.z - n.s), Math.max(0, p.y - 260) * .5); }
+  want(n, d) { let t = this.tiles.get(n.k); if (!t) { t = { x: n.x, z: n.z, s: n.s, k: n.k, wait: true, sent: false, d: 0 }; this.tiles.set(n.k, t); } t.seen = this.frame; if (t.wait && !t.sent) { t.d = d; this.queue.push(t); } return t; }
+  visit(n, p) {
+    const d = this.away(n, p), t = this.want(n, d - n.s * 4);
+    if (n.s > this.N * this.cell && d < n.s * this.split) { const h = n.s / 2, ch = n.ch ||= [0, 1, 2, 3].map(i => ({ x: n.x + (i & 1) * h, z: n.z + (i >> 1) * h, s: h, k: n.k + i })); let all = true; for (let i = 0; i < 4; i++) if (!this.want(ch[i], this.away(ch[i], p) - h * 4).mesh) all = false; if (all) { for (let i = 0; i < 4; i++) this.visit(ch[i], p); return; } }
+    if (t.mesh) t.show = true;
+  }
+  send() { let i = 0; for (; i < this.queue.length; i++) { const t = this.queue[i]; if (t.sent) continue; let w = this.workers[0]; for (const q of this.workers) if (q.load < w.load) w = q; if (w.load >= 3) break; w.load++; t.sent = true; w.postMessage([t.k, t.x, t.z, t.s / this.N, this.N]); } if (i) this.queue.splice(0, i); }
 }
 
+const up = (a, n) => { a.clearUpdateRanges(); a.addUpdateRange(0, n); a.needsUpdate = true; };
 const F = new THREE.Frustum(), PM = new THREE.Matrix4();
 export const setFrustum = cam => F.setFromProjectionMatrix(PM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
 export class Crowd { // one model, many places; each place picks a level of detail every frame
@@ -70,6 +72,6 @@ export class Crowd { // one model, many places; each place picks a level of deta
       if (f >= 1) this.put(l, it, 0, d); else { this.put(l, it, Math.max(f, .001), d); if (l < last) this.put(l + 1, it, -Math.max(f, .001), d); }
     }
     this.ns.set(n); for (let i = 0; i < late.length; i += 3) this.write(late[i], late[i + 1], late[i + 2]);
-    this.meshes.forEach((m, i) => { m.count = n[i]; m.visible = n[i] > 0; if (!n[i]) return; for (const [a, w] of [[m.instanceMatrix, 16], [this.fades[i], 1], [this.tint && m.instanceColor, 3]]) if (a) { a.clearUpdateRanges(); a.addUpdateRange(0, n[i] * w); a.needsUpdate = true; } });
+    this.meshes.forEach((m, i) => { m.count = n[i]; m.visible = n[i] > 0; if (!n[i]) return; up(m.instanceMatrix, n[i] * 16); up(this.fades[i], n[i]); if (this.tint) up(m.instanceColor, n[i] * 3); });
   }
 }
