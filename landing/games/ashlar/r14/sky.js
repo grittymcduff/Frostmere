@@ -1,9 +1,10 @@
 // Air, sky, water, falls and flags: everything soft or moving that is not a block model.
 import * as THREE from 'three';
 import { clock, shared } from './voxel.js';
+export const flow = { value: 0 }; // the clock water keeps, which can stop
 export const SUN = new THREE.Vector3(-0.60, 0.20, -0.775).normalize();   // where the sun hangs in the sky
 export const LIGHT = new THREE.Vector3(-0.74, 0.56, 0.36).normalize();   // where its light comes from (raised, so faces read)
-export const env = { uSun: { value: SUN.clone() }, uAir: { value: new THREE.Color(.40, .55, .80) }, uWarm: { value: new THREE.Color(1.15, .80, .52) }, uMist: { value: new THREE.Color(.62, .73, .90) }, uGlowM: { value: new THREE.Color(1.2, .94, .72) }, uThick: { value: 1 }, uTop: { value: new THREE.Color(.09, .24, .62) }, uLow: { value: new THREE.Color(.52, .68, .92) }, uEdge: { value: new THREE.Color(1.25, .80, .50) }, uCloudA: { value: new THREE.Color(1.18, .98, .86) }, uCloudB: { value: new THREE.Color(.56, .60, .76) }, uCover: { value: 0 }, uNight: { value: 0 }, uMoon: { value: new THREE.Vector3(.5, .6, -.6).normalize() }, uLight: { value: LIGHT.clone() }, uDay: { value: 1 }, uLamp: { value: 1 }, uWet: { value: 0 }, uFlash: { value: 0 }, uIn: { value: 0 } };
+export const env = { uSun: { value: SUN.clone() }, uAir: { value: new THREE.Color(.40, .55, .80) }, uWarm: { value: new THREE.Color(1.15, .80, .52) }, uMist: { value: new THREE.Color(.62, .73, .90) }, uGlowM: { value: new THREE.Color(1.2, .94, .72) }, uThick: { value: 1 }, uTop: { value: new THREE.Color(.09, .24, .62) }, uLow: { value: new THREE.Color(.52, .68, .92) }, uEdge: { value: new THREE.Color(1.25, .80, .50) }, uCloudA: { value: new THREE.Color(1.18, .98, .86) }, uCloudB: { value: new THREE.Color(.56, .60, .76) }, uCover: { value: 0 }, uNight: { value: 0 }, uMoon: { value: new THREE.Vector3(.5, .6, -.6).normalize() }, uLight: { value: LIGHT.clone() }, uDay: { value: 1 }, uLamp: { value: 1 }, uWet: { value: 0 }, uFlash: { value: 0 }, uIn: { value: 0 }, uDead: { value: 0 } };
 Object.assign(shared, env);
 // gives any ordinary material the same air as the rest of the world
 export const airy = m => { const p = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { Object.assign(s.uniforms, env); p?.call(m, s, r); }; return m; };
@@ -53,7 +54,7 @@ export function sky() {
 export function water(core) {
   const f = core.fields, t = new THREE.DataTexture(f.fRiv, f.NX, f.NZ, THREE.RedFormat, THREE.FloatType); t.needsUpdate = true; t.magFilter = t.minFilter = THREE.NearestFilter;
   const W = f.NX * f.S, D = f.NZ * f.S, g = new THREE.PlaneGeometry(W, D, 1, 1); g.rotateX(-Math.PI / 2);
-  const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uT: clock, uR: { value: t }, ...env },
+  const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uT: flow, uR: { value: t }, ...env },
     vertexShader: 'varying vec3 w; varying vec2 u; void main(){ vec4 p = modelMatrix * vec4(position,1.); w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }',
     fragmentShader: `varying vec3 w; uniform float uT; uniform sampler2D uR; uniform float uDay, uWet; uniform vec3 uLow, uEdge; ${AIR} ${NOISE}
     float riv(vec2 p){ vec2 g = (p - vec2(${f.X0}., ${f.Z0}.)) / ${f.S}. ; vec2 i = floor(g), q = g - i; vec2 s = 1. / vec2(${f.NX}., ${f.NZ}.);
@@ -71,7 +72,7 @@ export function water(core) {
   const o = new THREE.Mesh(g, m); o.position.set(f.X0 + W / 2, core.WATER, f.Z0 + D / 2); return o;
 }
 // A fall is a ribbon that follows the rock from its lip to where it lands
-const fallMat = () => new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uT: clock, ...env },
+const fallMat = () => new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uT: flow, ...env },
   vertexShader: `varying vec3 w; varying vec2 u; void main(){ u = uv; vec4 p = modelMatrix * vec4(position,1.); w = p.xyz; vec4 v = viewMatrix * p; gl_Position = projectionMatrix * v;
     // far rock is drawn in coarser and coarser steps that would jut through the water, so the fall's depth moves toward the eye with distance
     float d = length(v.xyz); vec4 q = projectionMatrix * vec4(v.xyz * (1. - max(0., d - 50.) * .07 / d), 1.); gl_Position.z = q.z / q.w * gl_Position.w; }`,

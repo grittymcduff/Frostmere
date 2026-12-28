@@ -144,7 +144,7 @@ export function blockMaterial({ grain = 0.25, world = false, sway = 0, flap = fa
           transformed.xz += vec2(a, a * .6) * ${sway.toFixed(4)} * k; }` : ''}
         ${flap ? 'transformed.y += abs(position.x) * sin(uT * 9.0 + float(gl_InstanceID) * 1.7) * .9;' : ''}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-        uniform float uT, uLamp, uWet, uNight, uIn;
+        uniform float uT, uLamp, uWet, uNight, uIn, uDead;
         float ch(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
         float cn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(ch(i), ch(i+vec2(1,0)), f.x), mix(ch(i+vec2(0,1)), ch(i+vec2(1,1)), f.x), f.y); }
         varying vec3 vTU; varying vec3 vTV; vec2 bmp = vec2(0.);
@@ -179,7 +179,7 @@ export function blockMaterial({ grain = 0.25, world = false, sway = 0, flap = fa
             #endif
             ` : ''} }
           diffuseColor.rgb *= mix(mix(1.0, v, ${soft.toFixed(2)}), 1.0, lit);
-          warm = lit * step(vColor.b * 1.7, vColor.r) * (1. - uIn); dayl = 1. - smoothstep(.6, 1.15, uLamp);
+          warm = lit * step(vColor.b * 1.7, vColor.r) * (1. - uIn); dayl = 1. - smoothstep(.6, 1.15, uLamp); diffuseColor.rgb *= 1. - warm * uDead * .82;
           pane = (1. - warm * .75 * smoothstep(.34, .44, e) * f1) * (1. + warm * (big - .5) * .7 * f2) * (1. + warm * (bh(c + 3.) - .5) * .4 * f1);
           diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.16,.15,.15), diffuseColor.rgb, .30), warm * dayl) * pane;
           ${foot ? `{ float y = vLP.y; float g = (1. - smoothstep(0., ${foot.toFixed(2)}, y + (bh(c) - .5) * .5)) * (1. - lit); diffuseColor.rgb *= mix(vec3(1.), vec3(.58,.62,.50), g * step(-.2, y)); }` : ''} }
@@ -187,7 +187,7 @@ export function blockMaterial({ grain = 0.25, world = false, sway = 0, flap = fa
         { vec2 w = vFW.xz * .0042 + vec2(uT * .022, uT * .009); float s = smoothstep(.50, .70, cn(w) * .7 + cn(w * 2.3 + 5.) * .3); diffuseColor.rgb *= mix(vec3(1.), vec3(.60,.66,.80), s * (1. - lit) * (1. - uNight) * (1. - uIn)); diffuseColor.rgb *= 1. - uWet * (1. - uIn) * .30 * (1. - lit) * (.5 + .5 * abs(vLN.y)); } // cloud shadows crossing the valley
         #endif`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n        normal = normalize(normal + vTU * bmp.x + vTV * bmp.y);')
-      .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += pow(clamp(vColor.rgb, 0., 1.), vec3(2.2)) * lit * ${glow.toFixed(2)} * (.55 + .45 * uLamp) * mix(1., .26, warm * dayl) * pane;`);
+      .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += pow(clamp(vColor.rgb, 0., 1.), vec3(2.2)) * lit * ${glow.toFixed(2)} * (.55 + .45 * uLamp) * mix(1., .26, warm * dayl) * (1. - warm * uDead * .97) * pane;`);
   };
   m.customProgramCacheKey = () => [grain, world, sway, flap, glow, soft, fade, grow, !!uF, foot, worn, moss, CB].join();
   return m;
