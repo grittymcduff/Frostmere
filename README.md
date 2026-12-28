@@ -17,3 +17,7 @@ The home Worker streams the standalone Rainfall build at https://pixellabarcade.
 To update the game or the cover, follow the deployment instructions in the Crownwatch repository. The copies in this branch are snapshots of the first arcade release. Keep the card URL stable for returning players.
 
 Rainfall's app manifest, install icons and service worker are served from its Pages pwa/ folder. The service worker handles only the Rainfall game URLs. Keep the game and its app files together when publishing a build. The online prototype runs only on loopback and has no production route.
+
+## Visitor counts
+
+Every page under pixellabarcade.com reports to grittymcduff.goatcounter.com. Each game's `index.html` in `landing/games/` sets its own path and loads GoatCounter right after the `<title>`. Keep that snippet when replacing a game's `index.html`, and add one (with a new path) for each new game.
