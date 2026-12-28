@@ -39,7 +39,8 @@ export function traveller(look, scale, mat) {
       if (this.fish) { b.shL.rotation.x = -.95 + Math.sin(t * 1.2) * .03; b.elL.rotation.x = -.35; b.shR.rotation.x = -.75; b.elR.rotation.x = -.8; b.shR.rotation.z = .25; }
       // the pack is loose on its straps: a spring driven by how the body rises and falls
       fc?.tick(t, dt); const y = b.hips.position.y + this.pos.y, a = dt > 0 ? (y - this.lastY) / dt : 0; this.lastY = y; this.packV += (-this.packA * 190 - this.packV * 11 - a * 9) * dt; this.packA = Math.max(-.35, Math.min(.35, this.packA + this.packV * dt)); b.pack.rotation.x = this.packA * .5; b.pack.position.y = 8 * S + this.packA * .05;
-      this.root.position.copy(this.pos); this.root.position.y += lift; this.root.rotation.set(tilt, this.yaw, 0);
+      if (this.guard) { b.shL.rotation.set(-1.2, 0, -.5); b.elL.rotation.x = -.95; b.shR.rotation.set(.25, 0, -.35); b.elR.rotation.x = -.8; b.waist.rotation.y = -.25; } if (this.carry) for (const [n, s] of [['L', 1], ['R', -1]]) { b['sh' + n].rotation.set(-1.75, 0, s * .12); b['el' + n].rotation.x = -1.75; } if (this.hug) for (const [n, s] of [['L', 1], ['R', -1]]) { b['sh' + n].rotation.set(-1.45, 0, s * -.32); b['el' + n].rotation.x = -.7; } if (this.perch) for (const [n, s] of [['L', 1], ['R', -1]]) { b['hip' + n].rotation.set(-1.45, 0, s * .2); b['kn' + n].rotation.x = 1.5; b['sh' + n].rotation.set(-.6, 0, s * .1); b['el' + n].rotation.x = -.9; }
+      this.root.position.copy(this.pos); this.root.position.y += lift + (this.perch || 0); if (this.perch) { this.root.position.x -= Math.sin(this.yaw) * .17; this.root.position.z -= Math.cos(this.yaw) * .17; } this.root.rotation.set(tilt, this.yaw, 0);
     } };
 }
 export function hound(mat) {
