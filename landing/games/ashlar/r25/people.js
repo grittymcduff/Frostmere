@@ -27,7 +27,7 @@ export function pose(b, ph, k, t, seed = 0) {
 }
 const mat4 = (g, m) => { const o = new THREE.Mesh(g, m); o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; return o; };
 export function traveller(look, scale, mat) {
-  const g = look.face ? body(look, mesh, look.hero ? .0150 : look.fine || .021) : humanParts(look), b = skeleton(look.face ? headOf(look.face) : 0); if (!look.face) g.skirtB = g.skirtF = g.skirt; for (const [j, p] of SLOTS) if (p !== 'head' || !look.face) b[j].add(mat4(g[p], look.face ? look.faceMat || mat : mat)); const fc = look.face ? face(look.face, look.faceMat || mat) : null; if (fc) b.neck.add(fc); if (g.pack) b.pack.add(mat4(g.pack, look.face ? look.faceMat || mat : mat));
+  const g = look.bare ? {} : look.face ? body(look, mesh, look.hero ? .0150 : look.fine || .021) : humanParts(look), b = skeleton(look.face ? headOf(look.face) : 0); if (!look.face) g.skirtB = g.skirtF = g.skirt; if (!look.bare) for (const [j, p] of SLOTS) if (p !== 'head' || !look.face) b[j].add(mat4(g[p], look.face ? look.faceMat || mat : mat)); const fc = look.face && !look.bare ? face(look.face, look.faceMat || mat) : null; if (fc) b.neck.add(fc); if (g.pack) b.pack.add(mat4(g.pack, look.face ? look.faceMat || mat : mat));
   b.root.scale.setScalar(scale); b.root.rotation.order = 'YXZ';
   return { b, face: fc, root: b.root, scale, ph: Math.random() * 6, k: 0, yaw: Math.PI, pos: new THREE.Vector3(), vy: 0, packV: 0, packA: 0, lastY: 0, bend: 0, bd: 0, swim: 0, sw: 0, ride: 0, swing: 0, shoot: 0, fish: 0,
     update(dt, speed, t, air) {
@@ -54,7 +54,7 @@ export function hound(mat) {
   D.ears = [1, -1].map(s => { const e = add(D.head, 'ear', s * 2.7, 4.7, -.3), t = add(e, 'earTip', 0, 4.0, 0); e.scale.setScalar(.82); return { e, t, s, a: 0, v: 0 }; });
   D.legs = [[3, 8], [-3, 8], [3, -8.5], [-3, -8.5]].map(([x, z], i) => { const u = add(D.body, i < 2 ? 'legF' : 'legB', x, i < 2 ? -3.6 : -2.6, z), l = add(u, 'shin', 0, i < 2 ? -5.2 : -5.6, i < 2 ? 0 : -.6); return [u, l]; });
   D.tail = ['tail', 'tail', 'tailDark', 'tailDark', 'tailTip', 'tailTip'].map((k, i, a) => (a[i] = add(i ? a[i - 1] : D.body, k, 0, i ? 4.3 : 4.2, i ? 0 : -10.6)));
-  return { root, neck: D.neck, pos: new THREE.Vector3(), yaw: Math.PI, ph: 0, k: 0, up: 0, still: 0, sit: 0, sleep: false, sl: 0, dig: 0,
+  return { root, joints: D, neck: D.neck, pos: new THREE.Vector3(), yaw: Math.PI, ph: 0, k: 0, up: 0, still: 0, sit: 0, sleep: false, sl: 0, dig: 0,
     update(dt, speed, t) {
       this.k += (Math.min(1, speed / 6) - this.k) * Math.min(1, dt * 8); this.v = speed; const k = this.k, m = this.swim ? Math.max(.7, Math.min(1, speed / 1.5)) : Math.min(1, speed / 1.5); this.ph += this.swim ? dt * 9 : dt * speed * (7.4 - 4.2 * k);
       D.legs.forEach(([u, l], i) => { const q = this.ph + (k > .6 ? [0, .5, Math.PI, Math.PI + .5][i] : [0, Math.PI, Math.PI, 0][i]), s = Math.sin(q), c = Math.max(0, Math.cos(q)), A = .5 * m + .45 * k; if (i < 2) { u.rotation.x = -A * s; l.rotation.x = .04 + (.8 * m + .3 * k) * c; } else { u.rotation.x = -.16 - A * s; l.rotation.x = .26 - (.45 * m + .2 * k) * c; } });
