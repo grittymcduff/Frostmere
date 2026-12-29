@@ -40,11 +40,11 @@ export function sky() {
       c = mix(c, uEdge, exp(-y * 8.) * (.12 + .85 * pow(s, 7.)));
       c += (uWarm * vec3(1.2,1.05,.8) * pow(s, 40.) * .6 + vec3(3.,2.3,1.5) * smoothstep(.9988, .9996, s)) * step(0., uSun.y + .06) * (1. - uCover * .92);
       vec2 p = r.xz / (r.y + .16) * 1.25 + vec2(uT * (.0035 + uCover * .006), 0.);
-      if (uNight > .01) { // stars in fixed little squares, and a blocky moon
-        vec2 q = vec2(atan(r.z, r.x) * 90., r.y * 150.); vec2 i = floor(q); float h = h2(i); vec2 f = abs(fract(q) - .5); float st = step(.985, h) * step(max(f.x, f.y), .10 + .13 * h2(i + 3.)) * (.55 + .45 * sin(uT * (1. + h * 3.) + h * 40.));
+      if (uNight > .01) { // stars, and a moon with its grey seas
+        vec2 q = vec2(atan(r.z, r.x) * 90., r.y * 150.); vec2 i = floor(q); float h = h2(i); vec2 f = abs(fract(q) - .5); float st = step(.985, h) * (1. - smoothstep(.03, .12 + .16 * h2(i + 3.), length(f))) * (.55 + .45 * sin(uT * (1. + h * 3.) + h * 40.));
         c += vec3(.8,.88,1.) * st * uNight * smoothstep(.02, .22, r.y) * 1.3;
-        vec3 mx = normalize(cross(vec3(0.,1.,0.), uMoon)), my = cross(uMoon, mx); vec2 m = vec2(dot(r, mx), dot(r, my)) / .042; float md = dot(r, uMoon); vec2 mb = floor(m * 7.) / 7.; float disc = step(length(mb + .07), 1.) * step(0., md);
-        c = mix(c, vec3(1.15,1.2,1.32) * (.78 + .22 * step(.45, h2(floor(m * 3.5) + 9.))), disc * uNight * (1. - uCover * .8)); c += vec3(.35,.45,.75) * pow(max(md, 0.), 90.) * uNight * .5; }
+        vec3 mx = normalize(cross(vec3(0.,1.,0.), uMoon)), my = cross(uMoon, mx); vec2 m = vec2(dot(r, mx), dot(r, my)) / .042; float md = dot(r, uMoon); float ml = length(m), disc = (1. - smoothstep(.955, 1., ml)) * step(0., md), sea = smoothstep(.42, .62, fb(m * 1.7 + 9.));
+        c = mix(c, vec3(1.15,1.2,1.32) * (1. - .24 * sea) * (1. - .16 * ml * ml), disc * uNight * (1. - uCover * .8)); c += vec3(.35,.45,.75) * pow(max(md, 0.), 90.) * uNight * .5; }
       float n = fb(p * 1.15), cl = smoothstep(.50 - uCover * .34, .68 - uCover * .22, n + .10 * fb(p * 5.)), up = fb(p * 1.15 + vec2(-.10, .05));
       vec3 cc = mix(uCloudA, uCloudB, clamp((up - n) * 3.2 + n * .75 + uCover * .35, 0., 1.));
       cc += uWarm * vec3(1.,.6,.4) * pow(s, 9.) * .7 * day * (1. - uCover) + vec3(.8,.85,1.1) * uFlash * (.4 + n);
@@ -134,8 +134,8 @@ export const FINAL = { uniforms: { tDiffuse: { value: null }, uS: { value: new T
 
 // ---- rain: short falling blocks around the camera ----
 export function rain(n) {
-  const b = new THREE.BoxGeometry(.018, .62, .018), g = new THREE.InstancedBufferGeometry(); g.index = b.index; g.setAttribute('position', b.attributes.position); const o = new Float32Array(n * 4); for (let i = 0; i < o.length; i++) o[i] = Math.random(); g.setAttribute('o', new THREE.InstancedBufferAttribute(o, 4)); g.instanceCount = n;
-  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: clock, uK: { value: 0 }, uDay: env.uDay, uFlash: env.uFlash }, vertexShader: 'attribute vec4 o; uniform float uT, uK; varying float a; void main(){ vec3 S = vec3(34., 22., 34.), p = o.xyz * S; p.y -= uT * (17. + o.w * 6.); p.x += uT * 3.2; vec3 c = cameraPosition; p = mod(p - c, S) - S * .5 + c; vec3 q = p + position; q.x -= position.y * .17; a = step(o.w, uK) * (1. - smoothstep(10., 17., distance(p, c))); gl_Position = projectionMatrix * viewMatrix * vec4(q, 1.); }', fragmentShader: 'uniform float uDay, uFlash; varying float a; void main(){ if (a < .01) discard; gl_FragColor = vec4(vec3(.62,.74,.92) * (mix(.22, 1., uDay) + uFlash), a * .5); }' });
+  const b = new THREE.CylinderGeometry(.0035, .007, .5, 3, 1, true), g = new THREE.InstancedBufferGeometry(); g.index = b.index; g.setAttribute('position', b.attributes.position); const o = new Float32Array(n * 4); for (let i = 0; i < o.length; i++) o[i] = Math.random(); g.setAttribute('o', new THREE.InstancedBufferAttribute(o, 4)); g.instanceCount = n;
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: clock, uK: { value: 0 }, uDay: env.uDay, uFlash: env.uFlash }, vertexShader: 'attribute vec4 o; uniform float uT, uK; varying float a; void main(){ vec3 S = vec3(34., 22., 34.), p = o.xyz * S; p.y -= uT * (17. + o.w * 6.); p.x += uT * 3.2; vec3 c = cameraPosition; p = mod(p - c, S) - S * .5 + c; vec3 q = p + position; q.x -= position.y * .17; a = step(o.w, uK) * (1. - smoothstep(10., 17., distance(p, c))); gl_Position = projectionMatrix * viewMatrix * vec4(q, 1.); }', fragmentShader: 'uniform float uDay, uFlash; varying float a; void main(){ if (a < .01) discard; gl_FragColor = vec4(vec3(.62,.74,.92) * (mix(.22, 1., uDay) + uFlash), a * .42); }' });
   const r = new THREE.Mesh(g, m); r.frustumCulled = false; r.renderOrder = 5; r.visible = false; return r;
 }
 // ---- the clock and the weather ----

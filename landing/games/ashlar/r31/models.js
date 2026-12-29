@@ -1,6 +1,9 @@
 // Everything built from small blocks: houses, trees, bridges, the castle, the ruins and the people.
+import { S as SG } from './sights.js';
 import * as THREE from 'three';
-import { Vox, col, mix, mesh } from './voxel.js';
+import { dress } from './shape.js';
+import { T as TH, barrel as barrelM, crate as crateM } from './things.js';
+import { mixTagged, unseen, Vox, col, mix, mesh } from './voxel.js';
 import { arch } from './props.js';
 
 export const rng = s => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -8,7 +11,8 @@ const STONE = mix('#8b8a86', '#7b7b7c', '#9a9890', '#6e6f73'), PALE = mix('#a9a6
 const TEAL = mix('#2f8a7c', '#27786d', '#38998a', '#226a62'), GOLD = col('#e8b440');
 const TIMBER = col('#4d3524'), TIMBER2 = col('#5c4130'), WIN = col('#ffae48', 1), WINF = col('#3b2a1e');
 const PLASTER = [mix('#e6d8b8', '#ddcda9'), mix('#d9c6a0', '#cfbb93'), mix('#efe6d2', '#e4d9c1'), mix('#c9b48e', '#d2bd98')], BRICK = mix('#9a6552', '#8b5746', '#a6725e', '#835044');
-const ROOF = [mix('#4a5362', '#414a58', '#555f6f'), mix('#93513e', '#824534', '#a05e49'), mix('#59493d', '#4c3e34', '#66554a'), mix('#3f5a68', '#365060', '#4a6876')];
+const mixT = (...h) => mixTagged(6, ...h);
+const ROOF = [mixT('#4a5362', '#414a58', '#555f6f'), mixT('#93513e', '#824534', '#a05e49'), mixT('#59493d', '#4c3e34', '#66554a'), mixT('#3f5a68', '#365060', '#4a6876')];
 
 export function house(seed, o = {}) {
   const r = rng(seed * 7919 + 13), P = 3, B = 6; // P: roof overhang, B: buried footing
@@ -82,44 +86,45 @@ export function pine(seed) {
   v.box(c - 1, 0, c - 1, c + 1, h - 4, c + 1, () => BARK(r()));
   for (let y = 6; y < h + 3; y++) { const t = 1 - (y - 6) / (h - 3), rr = R * t * (0.62 + 0.38 * (1 - ((y - 6) % 6) / 6)) + 0.6; for (let z = 0; z < n; z++) for (let x = 0; x < n; x++) { const d = Math.hypot(x + .5 - c, z + .5 - c); if (d < rr && (d > rr - 3 || y > h - 6) ) v.set(x, y, z, L(r())); } }
   for (let y = 6; y < h - 2; y += 3) { const rr = R * (1 - (y - 6) / (h - 3)) * .8, k = (y / 3 | 0) & 1; for (let i = 1; i < rr; i++) for (const q of [-1, 1]) { const x = k ? c + q * i : c, z = k ? c : c + q * i; if (!v.get(x | 0, y, z | 0)) v.set(x | 0, y, z | 0, BARK(.3)); } } v.box(c - 1, h - 6, c - 1, c + 1, h + 1, c + 1, (x, y, z) => (v.get(x, y, z) ? undefined : L(.2)));
-  return tidy({ vox: v, size: .25, origin: [c, 2, c] });
+  return dress(tidy({ vox: v, size: .25, origin: [c, 2, c] }), P => TH.pine(P, h, R, c), 60 + seed, { far: 1 });
 }
 export function oak(seed, fruit) {
   const r = rng(seed + 900), n = 34, h = fruit ? 24 : 34, v = new Vox(n, h + 8, n), c = n / 2, L = fruit ? mix('#6b8a44', '#5e7c3c', '#799a50') : mix('#587a3e', '#4b6b36', '#66894a', '#759854');
   v.box(c - 1.5, 0, c - 1.5, c + 1.5, h * .6, c + 1.5, () => BARK(r()));
-  const leaf = (x, y, z, d) => (d < .55 ? undefined : L(r())), puffs = (X, Y, Z, q, m) => { for (let i = 0; i < m; i++) { const u = r() * 1.7 - .7, a = r() * 6.283, w = Math.sqrt(1 - Math.min(1, u * u)); v.ball(X + Math.cos(a) * w * q, Y + u * q * .8, Z + Math.sin(a) * w * q, 1.8 + r() * 1.7, leaf, .85); } };
+  const B = [], red = [], ball0 = v.ball; v.ball = function (x, y, z, q, f, s = 1) { B.push([x, y, z, q, s, q < 3.6]); return ball0.call(this, x, y, z, q, f, s); }; const leaf = (x, y, z, d) => (d < .55 ? undefined : L(r())), puffs = (X, Y, Z, q, m) => { for (let i = 0; i < m; i++) { const u = r() * 1.7 - .7, a = r() * 6.283, w = Math.sqrt(1 - Math.min(1, u * u)); v.ball(X + Math.cos(a) * w * q, Y + u * q * .8, Z + Math.sin(a) * w * q, 1.8 + r() * 1.7, leaf, .85); } };
   v.ball(c, h * .7, c, fruit ? 9 : 11, leaf, .8); puffs(c, h * .7, c, fruit ? 8.6 : 10.6, 26);
   for (let i = 0; i < 6; i++) { const a = i * 1.05 + r(), q = fruit ? 5 : 8; v.ball(c + Math.cos(a) * q, h * (.55 + r() * .3), c + Math.sin(a) * q, 5 + r() * 3, leaf, .8); }
-  if (fruit) for (let i = 0, k = 0; i < 4000 && k < 26; i++) { const x = r() * n | 0, y = r() * (h + 8) | 0, z = r() * n | 0; if (!v.get(x, y, z) && y > h * .4 && (v.get(x + 1, y, z) || v.get(x - 1, y, z) || v.get(x, y, z + 1) || v.get(x, y, z - 1))) { v.box(x, y - 1, z, x + 2, y + 1, z + 2, col('#d8402c')); k++; } }
-  return tidy({ vox: v, size: .25, origin: [c, 2, c] });
+  if (fruit) for (let i = 0, k = 0; i < 4000 && k < 26; i++) { const x = r() * n | 0, y = r() * (h + 8) | 0, z = r() * n | 0; if (!v.get(x, y, z) && y > h * .4 && (v.get(x + 1, y, z) || v.get(x - 1, y, z) || v.get(x, y, z + 1) || v.get(x, y, z - 1))) { red.push([x, y, z]); k++; } }
+  if (fruit) return dress(tidy({ vox: v, size: .25, origin: [c, 2, c] }), (P, lo) => (P.f > 1 ? TH.crown(P, B, [[[[c, 0, c], [c, h * .6, c]], [2, 1.5]]], ['#6b8a44', '#5e7c3c', '#799a50'], red) : TH.apples(P, red)), 70 + seed, { under: Object.assign(new Vox(1, 1, 1), v), near: 1 });
+  return dress(tidy({ vox: v, size: .25, origin: [c, 2, c] }), P => TH.crown(P, B, [[[[c, 0, c], [c, h * .6, c]], [2, 1.5]]], fruit ? ['#6b8a44', '#5e7c3c', '#799a50'] : ['#587a3e', '#4b6b36', '#66894a'], red), 70 + seed, { far: 1 });
 }
 export function bigTree() { // frames the first view, with the lantern hanging from its branch
   const r = rng(5), v = new Vox(92, 84, 72), cx = 26, cz = 34, L = mix('#527640', '#5f864a', '#456536', '#6d9455');
   for (let y = 0; y < 60; y++) { const R = 6.2 + 5 * Math.exp(-y / 7) - y * .035; for (let z = -12; z < 12; z++) for (let x = -12; x < 12; x++) if (Math.hypot(x + .5, z + .5) < R + Math.sin(Math.atan2(z, x) * 5) * .9) v.set(cx + x, y, cz + z, BARK(r())); }
-  const limb = (x, y, z, dx, dy, dz, n, w) => { for (let i = 0; i < n; i++) { v.box(x - w, y - w, z - w, x + w, y + w, z + w, () => BARK(r())); x += dx; y += dy; z += dz; } return [x, y, z]; };
+  const B = [], arms = [], ball0 = v.ball; v.ball = function (x, y, z, q, f, s = 1) { B.push([x, y, z, q, s, 0]); return ball0.call(this, x, y, z, q, f, s); }; const limb = (x, y, z, dx, dy, dz, n, w) => { arms.push([[[x, y, z], [x + dx * n, y + dy * n, z + dz * n]], [w + .6, w * .7]]); for (let i = 0; i < n; i++) { v.box(x - w, y - w, z - w, x + w, y + w, z + w, () => BARK(r())); x += dx; y += dy; z += dz; } return [x, y, z]; };
   const leaf = (x, y, z, d) => (d < .5 || d > .80 + .2 * (Math.sin(x * .62 + z * .41) * Math.sin(z * .57 - y * .5) * Math.sin(y * .66 + x * .3) * 1.6 + .6) ? undefined : L(r()));
   for (const [dx, dy, dz, n] of [[1, .35, .1, 44], [.8, .6, -.6, 34], [-.7, .7, .3, 22], [.3, .7, .7, 30], [-.2, .8, -.6, 26], [.9, .5, .45, 36]]) { const e = limb(cx, 48, cz, dx, dy, dz, n, 2); v.ball(e[0], Math.min(72, e[1]), e[2], 13, leaf, .62); v.ball(e[0] - dx * 12, Math.min(74, e[1]), e[2] + 6, 11, leaf, .62); }
   v.ball(cx + 4, 70, cz, 16, leaf, .7);
   { const e = limb(cx, 30, cz + 2, 1, .10, .12, 26, 2); v.ball(e[0] - 2, 39, e[2], 11, leaf, .5); v.ball(e[0] + 10, 37, e[2] + 3, 9, leaf, .55); v.ball(e[0] - 14, 42, e[2] + 5, 9, leaf, .5); v.ball(e[0] + 20, 40, e[2] - 4, 7, leaf, .55); }
-  return tidy({ vox: v, size: .22, origin: [cx, 3, cz] });
+  return dress(tidy({ vox: v, size: .22, origin: [cx, 3, cz] }), P => TH.crown(P, B, [[[[cx, 0, cz], [cx, 8, cz], [cx, 60, cz]], [11, 7.5, 4]], ...arms], ['#527640', '#5f864a', '#456536', '#6d9455']), 80, { far: 1 });
 }
 export function lantern(big) {
   const v = new Vox(9, 14, 9), D = col('#3a2c22'), M = col('#59442f'), g = col('#ffb03a', 1);
   v.box(1, 1, 1, 8, 2, 8, D); v.box(2, 2, 2, 7, 8, 7, g); for (const x of [1, 7]) for (const z of [1, 7]) v.box(x, 1, z, x + 1, 9, z + 1, D); v.box(4, 2, 1, 5, 8, 8, D); v.box(1, 2, 4, 8, 8, 5, D); v.box(2, 3, 2, 7, 7, 7, g);
   v.box(0, 8, 0, 9, 9, 9, M); v.box(1, 9, 1, 8, 10, 8, D); v.box(3, 10, 3, 6, 11, 6, M); v.box(4, 11, 4, 5, 14, 5, D);
-  return { vox: v, size: big ? .085 : .07, origin: [4.5, 14, 4.5] };
+  return dress({ vox: v, size: big ? .085 : .07, origin: [4.5, 14, 4.5] }, SG.lantern);
 }
 export function lampPost() {
   const v = new Vox(9, 30, 9), D = col('#35302e'), g = col('#ffb84d', 1), r = rng(2);
   v.box(2, 0, 2, 7, 3, 7, () => STONE(r())); v.box(4, 3, 4, 5, 22, 5, D); v.box(3, 20, 3, 6, 21, 6, D); v.box(2, 21, 2, 7, 22, 7, D); v.box(3, 22, 3, 6, 26, 6, g); for (const x of [2, 6]) for (const z of [2, 6]) v.box(x, 22, z, x + 1, 26, z + 1, D); v.box(1, 26, 1, 8, 27, 8, D); v.box(2, 27, 2, 7, 28, 7, D); v.box(4, 28, 4, 5, 30, 5, D);
-  return { vox: v, size: .14, origin: [4.5, 1, 4.5] };
+  return dress({ vox: v, size: .14, origin: [4.5, 1, 4.5] }, TH.lampPost);
 }
-const BLUE = mix('#2440a0', '#1f3890', '#2a4ab0');
+const GONE = unseen(col('#2440a1')), BLUE = mix('#2440a0', '#1f3890', '#2a4ab0');
 export function bannerPost() {
   const v = new Vox(12, 40, 5), r = rng(3), D = col('#4a3626');
   v.box(1, 0, 1, 4, 2, 4, () => STONE(r())); v.box(2, 0, 2, 3, 39, 3, D); v.box(2, 36, 2, 11, 37, 3, D); v.set(2, 39, 2, GOLD);
   for (let x = 3; x < 11; x++) { const e = Math.abs(x - 6.5), b = 14 + Math.floor(e * 1.0); for (let y = b; y < 36; y++) { const dia = e + Math.abs(y - 27) * .7; v.set(x, y, 2, x === 3 || x === 10 || y === b || (dia > 1.6 && dia < 3) ? GOLD : BLUE(r())); } }
-  return { vox: v, size: .125, origin: [2.5, 1, 2.5] };
+  return dress({ vox: v, size: .125, origin: [2.5, 1, 2.5] }, TH.banner);
 }
 // a cartwheel standing in the x-y plane: a closed rim, a hub and four spokes across
 export const spoked = (v, cx, cy, z, R, rim, sp) => { for (let y = 0; y < v.ny; y++) for (let x = 0; x < v.nx; x++) { const a = x + .5 - cx, b = y + .5 - cy, d = Math.hypot(a, b); if (d > R) continue; if (d > R - 1.6) v.set(x, y, z, rim); else if (d < 1.7 || Math.abs(a) < .8 || Math.abs(b) < .8) v.set(x, y, z, sp); } };
@@ -139,7 +144,7 @@ export function stall(i) {
   const cloth = x => A[(x / 3 | 0) & 1]; for (let z = 0; z < 22; z++) { const y = awn(z); v.box(0, y - 1, z, 30, y + 1, z + 1, cloth); for (const x of [2, 27]) if (z > 2 && z < 19) v.box(x, y - 2, z, x + 1, y - 1, z + 1, TIMBER); }
   for (const z of [3, 18]) v.box(2, awn(z) - 2, z, 28, awn(z) - 1, z + 1, TIMBER); v.box(2, awn(9) - 2, 9, 28, awn(9) - 1, 10, TIMBER);
   for (const z of [0, 21]) v.box(0, awn(z) - 3, z, 30, awn(z), z + 1, (x, y) => (y > awn(z) - 3 + ((x % 3) === 1 ? 0 : 1) || y === awn(z) - 1 ? cloth(x) : undefined));
-  return { vox: v, size: .16, origin: [15, 0, 11] };
+  return dress({ vox: v, size: .16, origin: [15, 0, 11] }, P => TH.stallSmall(P, i), 20 + i);
 }
 export function prop(kind) {
   const r = rng(31 + kind.length); let v, s = .12;
@@ -150,13 +155,13 @@ export function prop(kind) {
   if (kind === 'rocks') { v = new Vox(20, 12, 16); s = .125; for (const [x, z, w, d, h] of [[2, 2, 9, 8, 9], [9, 5, 8, 9, 6], [1, 9, 7, 5, 4]]) { v.box(x, 0, z, x + w, h, z + d, () => STONE(r())); v.box(x, h - 1, z, x + w, h, z + d, () => (r() < .6 ? MOSS(r()) : STONE(r()))); v.box(x, h, z, x + w, h + 1, z + d, () => (r() < .3 ? MOSS(r()) : undefined)); } }
   if (kind === 'hay') { v = new Vox(18, 14, 18); s = .16; v.ball(9, 3, 9, 8.6, () => (r() < .5 ? col('#d9b44c') : col('#c39a38')), 1.1); }
   if (kind === 'boat') { v = new Vox(46, 40, 16); s = .14; for (let x = 0; x < 46; x++) { const w = 7 * Math.sqrt(1 - ((x - 22.5) / 23.5) ** 2); for (let y = 0; y < 7; y++) for (let z = 0; z < 16; z++) { const e = Math.abs(z - 7.5); if (e < w - (6 - y) * .5 && (y < 2 || e > w - (6 - y) * .5 - 1.9)) v.set(x, y + (Math.abs(x - 22) > 17 ? 1 : 0), z, y === 6 ? GOLD : BARK(r())); } } v.box(22, 1, 7, 24, 38, 9, TIMBER); v.box(24, 9, 8, 41, 10, 9, TIMBER); for (let y = 10; y < 36; y++) v.box(24, y, 7.5, 24 + (36 - y) * .62, y + 1, 8.5, (x) => ((y / 4 | 0) & 1 ? col('#efe6d2') : BLUE(.4))); }
-  return tidy({ vox: v, size: s, origin: [v.nx / 2, 1, v.nz / 2] }, 12);
+  const m = tidy({ vox: v, size: s, origin: [v.nx / 2, 1, v.nz / 2] }, 12), f = { barrels: P => { barrelM(P, 5, 0, 6, 3.6, 8.2); barrelM(P, 13, 0, 7, 3.6, 8.2, '#6b4a34'); barrelM(P, 9, 8.2, 6, 3.6, 8.2); crateM(P, 16, 0, 3, 6, 6, 6); }, fence: TH.fence, well: TH.fountain, cart: TH.cart, rocks: TH.rocks, hay: TH.hay, boat: TH.boat }[kind]; return f ? dress(m, f, 5 + kind.length) : m;
 }
 export function sheep(head) {
   const r = rng(12), W = mix('#f1ece0', '#e2dccd', '#fbf8f0'), F = col('#4b4038'); let v;
-  if (head) { v = new Vox(6, 7, 7); v.box(1, 0, 0, 5, 5, 6, F); v.box(0, 3, 0, 6, 7, 4, () => W(r())); return { vox: v, size: .1, origin: [3, 4, 0] }; }
+  if (head) { v = new Vox(6, 7, 7); v.box(1, 0, 0, 5, 5, 6, F); v.box(0, 3, 0, 6, 7, 4, () => W(r())); return dress({ vox: v, size: .1, origin: [3, 4, 0] }, TH.sheepHead); }
   v = new Vox(10, 12, 15); for (const x of [2, 6]) for (const z of [2, 11]) v.box(x, 0, z, x + 2, 5, z + 2, F); v.box(1, 4, 1, 9, 10, 14, () => W(r())); v.box(0, 5, 2, 10, 9, 13, () => W(r())); v.box(2, 10, 2, 8, 11, 13, () => W(r()));
-  return { vox: v, size: .1, origin: [5, 0, 7.5] };
+  return dress({ vox: v, size: .1, origin: [5, 0, 7.5] }, TH.sheep);
 }
 export function tuft(k) { // 0 grass, 1 lavender, 2 daisies, 3 poppies, 4 dry stalks, 5 buttercups and pinks, 6 clover
   const v = new Vox(11, 15, 11), r = rng(90 + k), dry = k === 4, low = k === 6, base = dry ? mix('#6f7a42', '#667240') : mix('#54733a', '#4c6936', '#5c7c3e'), tip = dry ? mix('#a09a5c', '#aca364', '#949356', '#8c9654') : mix('#7f9f55', '#8fab60', '#769650', '#98ae66');
@@ -174,8 +179,8 @@ export function townBridge(len) { // runs along z, gentle hump
   for (let z = 0; z < L; z++) { const t = deck(z), u = (z % (L / 3)) / (L / 3) - .5, arch = Math.abs(u) < .42 ? 6 + Math.sqrt(1 - (u / .42) ** 2) * (t - 11) : 0;
     v.box(1, arch, z, 19, t, z + 1, (x, y) => (y >= t - 1 ? (r() < .5 ? col('#9c9382') : col('#b0a690')) : arch && y < arch + 1.5 ? PALE(r()) : STONE(r()))); if (arch === 0) v.box(0, 0, z, 20, t - 4, z + 1, () => STONE(r()));
     for (const x of [0, 19]) v.box(x, t - 2, z, x + 1, t + 2, z + 1, () => PALE(r())); }
-  for (let z = 4; z < L; z += 16) for (const x of [0, 18]) { const t = deck(z); v.box(x, t, z, x + 2, t + 7, z + 2, () => STONE(r())); v.box(x, t + 7, z, x + 2, t + 9, z + 2, col('#ffb84d', 1)); v.box(x, t + 9, z, x + 2, t + 10, z + 2, col('#35302e')); }
-  return { vox: v, size: s, origin: [10, base, L / 2] };
+  const posts = []; for (let z = 4; z < L; z += 16) for (const x of [0, 18]) { const t = deck(z); v.box(x, t, z, x + 2, t + 10, z + 2, GONE); posts.push([x + 1, t, z + 1]); }
+  return dress({ vox: v, size: s, origin: [10, base, L / 2] }, P => SG.townBridge(P, { posts }), 7, { under: Object.assign(new Vox(1, 1, 1), v) });
 }
 export function greatBridge(len, drop) { // runs along x at castle level, on tall pointed arches
   const v = new Vox(len, drop + 12, 16), r = rng(18), span = len / 4;
@@ -184,8 +189,8 @@ export function greatBridge(len, drop) { // runs along x at castle level, on tal
     v.box(x, a < 1 ? arch : 0, 2, x + 1, t, 14, (X, y) => (y === t - 1 ? (r() < .5 ? col('#9c9382') : col('#b0a690')) : a < 1 && y < arch + 2 ? PALE(r()) : STONE(r())));
     if (a >= 1) v.box(x, 0, 0, x + 1, t - 24, 16, () => STONE(r()));
     for (const z of [1, 14]) v.box(x, t - 3, z, x + 1, t + (x % 4 < 2 ? 3 : 2), z + 1, () => PALE(r())); }
-  for (let x = 6; x < len; x += 16) for (const z of [1, 14]) { v.box(x, drop, z, x + 1, drop + 5, z + 1, () => STONE(r())); v.box(x, drop + 5, z, x + 1, drop + 7, z + 1, col('#ffb84d', 1)); v.set(x, drop + 7, z, col('#35302e')); }
-  return { vox: v, size: 1, origin: [0, drop, 8] };
+  const posts = []; for (let x = 6; x < len; x += 16) for (const z of [1, 14]) { v.box(x, drop, z, x + 1, drop + 8, z + 1, GONE); posts.push([x + .5, drop, z + .5]); }
+  return dress({ vox: v, size: 1, origin: [0, drop, 8] }, P => SG.greatBridge(P, { posts }), 7, { under: Object.assign(new Vox(1, 1, 1), v) });
 }
 
 const GLASS = col('#ffab42', 1), KEEP = mix('#a3a199', '#96948e', '#afaca2', '#8b8a87', '#9f9b90');
@@ -208,7 +213,7 @@ export function castle() { // 1 m blocks; grid y=20 is the courtyard
   };
   // windows are cut into the wall; a finer model of frame, tracery and leaded glass fills each one
   const gothic = (x, y, c, w, h, f) => { const n = f === 's' ? -1 : 1; for (let i = -w / 2; i < w / 2; i++) { const H = Math.round(arch(w, h, Math.abs(i + .5))); for (let j = 0; j < H; j++) { if (f === 's') { v.set(x + i, y + j, c, 0); v.set(x + i, y + j, c - 1, GLASS); } else { v.set(c, y + j, x + i, 0); v.set(c + 1, y + j, x + i, GLASS); } } } windows.push(f === 's' ? [x, y, c + 1, w, h, 0] : [c, y, x, w, h, -Math.PI / 2]); };
-  const banner = (x, y, z, w, h) => { for (let i = 0; i < w; i++) { const e = Math.abs(i - (w - 1) / 2), b = Math.floor((w / 2 - e) * -1 + w / 2); for (let j = b; j < h; j++) { const q = e + Math.abs(j - h * .6) * .7; v.set(x + i, y + j, z, i === 0 || i === w - 1 || j === b || j === h - 1 || (q > w * .22 && q < w * .34) ? GOLD : BLUE(r())); } } };
+  const trim = { banners: [], lamps: [] }, lampSeen = unseen(col('#ffb34b', 1)); const banner = (x, y, z, w, h) => { trim.banners.push([x, y, z, w, h]); for (let i = 0; i < w; i++) { const e = Math.abs(i - (w - 1) / 2), b = Math.floor((w / 2 - e) * -1 + w / 2); for (let j = b; j < h; j++) { const q = e + Math.abs(j - h * .6) * .7; v.set(x + i, y + j, z, i === 0 || i === w - 1 || j === b || j === h - 1 || (q > w * .22 && q < w * .34) ? GONE : GONE); } } };
   // rock footing, then three stacked wards
   v.box(8, 0, 8, 272, G, 224, () => STONE(r()));
   v.box(13, G - 1, 13, 267, G, 219, () => (r() < .5 ? col('#9c9382') : col('#a99f8a')));
@@ -230,7 +235,7 @@ export function castle() { // 1 m blocks; grid y=20 is the courtyard
   for (const [x0, y0] of [[36, G], [100, G + 30]]) for (let i = 0; i < 60; i++) { v.box(x0 + i, y0, 134, x0 + i + 1, y0 + 34, 150, 0); v.box(x0 + i, y0 - 1, 134, x0 + i + 1, y0 + Math.floor(i / 2) + 1, 150, () => PALE(r())); for (const z of [133, 150]) if (y0 + i / 2 + 3 > y0) v.box(x0 + i, y0 - 1, z, x0 + i + 1, y0 + i / 2 + 3, z + 1, wallf); }
   v.box(94, G + 30, 134, 101, G + 34, 150, 0); v.box(158, G + 60, 133, 166, G + 64, 151, 0);
   // working doors: kitchens on the courtyard, the cathedral on the middle ward
-  for (const [x, y, z] of [[99, G, 186], [119, G, 186], [139, G, 186], [131, G + 30, 160]]) { v.box(x - 5, y, z, x + 5, y + 11, z + 2, () => PALE(r())); v.box(x - 3, y, z, x + 3, y + 8, z + 2, (X, Y) => (Y > y + 6 && Math.abs(X + .5 - x) > 2 ? undefined : X === x ? TIMBER : TIMBER2)); v.box(x - 5, y + 7, z + 2, x - 4, y + 9, z + 3, col('#ffb347', 1)); v.box(x + 4, y + 7, z + 2, x + 5, y + 9, z + 3, col('#ffb347', 1)); v.box(x - 5, y, z + 2, x + 5, y + 14, z + 14, (X, Y, Z) => (Y >= y && v.get(X, Y, Z) && Z > z + 3 ? 0 : undefined)); }
+  for (const [x, y, z] of [[99, G, 186], [119, G, 186], [139, G, 186], [131, G + 30, 160]]) { v.box(x - 5, y, z, x + 5, y + 11, z + 2, () => PALE(r())); v.box(x - 3, y, z, x + 3, y + 8, z + 2, (X, Y) => (Y > y + 6 && Math.abs(X + .5 - x) > 2 ? undefined : X === x ? TIMBER : TIMBER2)); v.box(x - 5, y + 7, z + 2, x - 4, y + 9, z + 3, lampSeen); v.box(x + 4, y + 7, z + 2, x + 5, y + 9, z + 3, lampSeen); trim.lamps.push([x - 4.5, y + 6, z + 2, .75], [x + 4.5, y + 6, z + 2, .75]); v.box(x - 5, y, z + 2, x + 5, y + 14, z + 14, (X, Y, Z) => (Y >= y && v.get(X, Y, Z) && Z > z + 3 ? 0 : undefined)); }
   // towers
   for (const [x, z, y, R, h, rf, f] of [[14, 218, G, 11, 62, 40, 1], [266, 218, G, 11, 66, 42, 1], [14, 14, G, 11, 62, 38, 1], [266, 14, G, 11, 66, 40, 0], [92, 220, G, 8, 46, 30, 0], [178, 220, G, 9, 50, 34, 1],
     [76, 182, G + 20, 9, 56, 38, 1], [258, 182, G + 20, 10, 66, 42, 1], [76, 40, G + 20, 9, 58, 36, 0], [258, 40, G + 20, 9, 66, 40, 1], [108, 156, G + 50, 8, 52, 36, 1], [246, 156, G + 50, 9, 62, 40, 1], [108, 48, G + 50, 8, 58, 36, 0], [246, 48, G + 50, 8, 60, 38, 0],
@@ -241,22 +246,22 @@ export function castle() { // 1 m blocks; grid y=20 is the courtyard
   v.box(0, G - 8, 137, 9, G, 153, () => PALE(r()));
   // great banners on the front
   banner(128, G + 2, 224, 14, 24); banner(218, G + 2, 224, 14, 24); banner(50, G + 2, 224, 14, 24); banner(140, G + 33, 163, 9, 22); banner(204, G + 33, 163, 9, 22);
-  for (let x = 24; x < 262; x += 24) v.box(x, G + 25, 224, x + 2, G + 28, 226, col('#ffb84d', 1));
-  return { vox: v, size: 1.3, origin: [140, G, 116], flags, windows, slits, G };
+  for (let x = 24; x < 262; x += 24) { v.box(x, G + 25, 224, x + 2, G + 28, 226, lampSeen); trim.lamps.push([x + 1, G + 23.4, 224, 1.4]); }
+  return { vox: v, size: 1.3, origin: [140, G, 116], flags, windows, slits: slits.filter(([x, y, z]) => !(x < 26 && z > 137 && z < 153 && y < G + 19)), G, trim: dress({ vox: new Vox(1, 1, 1), size: 1.3, origin: [140, G, 116] }, P => SG.castleTrim(P, trim)) };
 }
 export function ruins() { // a broken ring with old light still running through it
   const v = new Vox(100, 104, 18), r = rng(41), Cy = col('#41f0e0', 1), bits = [];
-  for (let y = 0; y < 104; y++) for (let x = 0; x < 100; x++) { const d = Math.hypot(x - 50, y - 48), a = Math.atan2(y - 48, x - 50), gap = a > .15 && a < .75, q = 47 + Math.sin(a * 11) * 1.3; if (d > 34 && d < q && !gap) v.box(x, y, 2, x + 1, y + 1, 16, (X, Y, z) => { const face = z === 15 || z === 2; if (face && Math.abs(d - 40) < 1.1 && Math.sin(a * 7) > -.55) return Cy; if (a > 1.0 && d > q - 2 - r() * 2) return MOSS(r()); return r() < .03 && face ? 0 : STONE(r()); }); }
+  for (let y = 0; y < 104; y++) for (let x = 0; x < 100; x++) { const d = Math.hypot(x - 50, y - 48), a = Math.atan2(y - 48, x - 50), gap = a > .15 && a < .75, q = 47 + Math.sin(a * 11) * 1.3; if (d > 34 && d < q && !gap) v.box(x, y, 2, x + 1, y + 1, 16, (X, Y, z) => { const face = z === 15 || z === 2; if (a > 1.0 && d > q - 2 - r() * 2) return MOSS(r()); return r() < .03 && face ? 0 : STONE(r()); }); }
   for (let i = 0; i < 40; i++) { const a = 1 + r() * 2, x = 50 + Math.cos(a) * 36 | 0, y = 48 + Math.sin(a) * 36 | 0; for (let j = 0; j < 4 + r() * 12; j++) v.set(x, y - j, r() < .5 ? 15 : 14, MOSS(r())); }
   for (let i = 0; i < 4; i++) { const n = 10 + (r() * 8 | 0), b = new Vox(n, n, n); b.ball(n / 2, n / 2, n / 2, n / 2, (x, y, z, d) => (r() < .2 && d > .8 ? undefined : y > n * .7 ? MOSS(r()) : STONE(r()))); bits.push({ vox: b, size: .9, origin: [n / 2, n / 2, n / 2] }); }
-  return { ...tidy({ vox: v, size: 1.05, origin: [50, 6, 9] }, 20), bits: bits.map(b => tidy(b, 20)) };
+  return { ...dress(tidy({ vox: v, size: 1.05, origin: [50, 6, 9] }, 20), SG.ring, 7, { under: Object.assign(new Vox(1, 1, 1), v) }), bits: bits.map(b => tidy(b, 20)) };
 }
 // what carries the mill wheel: a beam out of the mill wall and a trestle standing in the channel
-export function trestle() { const v = new Vox(26, 48, 30), T = () => TIMBER; for (let y = 0; y < 44; y++) for (const s of [-1, 1]) { const z = 14 + Math.round(s * (12 - y * .25)); v.box(22, y, z, 25, y + 1, z + 3, TIMBER2); } v.box(22, 20, 6, 25, 22, 25, TIMBER); v.box(21, 40, 11, 26, 46, 19, TIMBER2); v.box(0, 40, 13, 26, 43, 17, T); return { vox: v, size: .2, origin: [0, 41.5, 15] }; }
+export function trestle() { const v = new Vox(26, 48, 30), T = () => TIMBER; for (let y = 0; y < 44; y++) for (const s of [-1, 1]) { const z = 14 + Math.round(s * (12 - y * .25)); v.box(22, y, z, 25, y + 1, z + 3, TIMBER2); } v.box(22, 20, 6, 25, 22, 25, TIMBER); v.box(21, 40, 11, 26, 46, 19, TIMBER2); v.box(0, 40, 13, 26, 43, 17, T); return dress({ vox: v, size: .2, origin: [0, 41.5, 15] }, SG.trestle); }
 export function wheel() {
   const v = new Vox(58, 58, 12), r = rng(6); for (let y = 0; y < 58; y++) for (let x = 0; x < 58; x++) { const a = x - 28.5, b = y - 28.5, d = Math.hypot(a, b), t = Math.atan2(b, a), spoke = Math.abs(Math.sin(t * 4)) * d / 4 < 1.15 && d < 24, vane = d > 18 && d < 28.5 && Math.abs(Math.sin(t * 8)) * d / 8 < .95;
     if (vane) v.box(x, y, 1, x + 1, y + 1, 11, () => BARK(r())); for (const z of [1, 10]) if ((d > 20.5 && d < 24.5) || spoke) v.set(x, y, z, d > 20 ? TIMBER2 : TIMBER); if (d < 3.4) v.box(x, y, 0, x + 1, y + 1, 12, TIMBER); }
-  return { vox: v, size: .2, origin: [29, 29, 6] };
+  return dress({ vox: v, size: .2, origin: [29, 29, 6] }, SG.waterwheel);
 }
 
 // ---------- people ----------
@@ -307,7 +312,7 @@ export function shopSign(text, plain) { // plain: a bare wooden trail sign
   const rows = [...(plain ? [] : [PAW]), ...[...text].map(c => FONT[c]), ...(plain ? [] : [PAW])].map(g => g.split(' ')), w = rows.reduce((a, g) => a + g[0].length + 1, 3) + 4, v = new Vox(w + 2, 15, 4), r = rng(21);
   v.box(0, 0, 0, w + 2, 15, 2, plain ? TIMBER : GOLD); v.box(1, 1, 0, w + 1, 14, 3, () => (plain ? (r() < .5 ? TIMBER2 : col('#6b4c36')) : BLUE(r()))); let x = 4;
   rows.forEach((g, i) => { g.forEach((row, j) => [...row].forEach((b, k) => { if (b === '1') v.set(x + k, 10 - j, 3, !plain && (i === 0 || i === rows.length - 1) ? GOLD : col('#fff3d6')); })); x += g[0].length + 1 + (i === 0 || i === rows.length - 2 ? 1 : 0); });
-  return { vox: v, size: .08, origin: [v.nx / 2, 0, 0] };
+  return dress({ vox: v, size: .08, origin: [v.nx / 2, 0, 0] }, P => TH.shopSign(P, { w: w + 2, rows, plain, text }));
 }
 
 // ---------- the cabin, the woods and the Ancient Ring ----------
@@ -318,7 +323,7 @@ export function lean(kind) {
   if (kind === 1) { v = new Vox(20, 7, 6); v.box(0, 0, 0, 20, 2, 6, () => STONE(r())); v.box(1, 1, 1, 19, 2, 5, col('#4b3524')); const F = ['#d9455f', '#f0c23c', '#f4f0e6', '#8a5cc8'].map(c => col(c)); for (let x = 1; x < 19; x++) for (let z = 1; z < 5; z++) if (r() < .6) { const h = 2 + (r() * 3 | 0); v.box(x, 2, z, x + 1, h, z + 1, LF(r())); if (r() < .55) v.set(x, h, z, F[(x / 5 | 0) % 4]); } }
   if (kind === 2) { v = new Vox(20, 13, 7); for (let y = 0; y < 4; y++) for (let x = 0; x < 6; x++) { const X = 1 + x * 3 + (y & 1), Y = y * 3; if (X > 17) continue; v.box(X, Y, 1, X + 2, Y + 2, 7, () => TIMBER2); v.box(X, Y, 6, X + 2, Y + 2, 7, () => (r() < .6 ? col('#c49a68') : col('#b08655'))); } v.box(1, 0, 1, 19, 11, 5, (x, y, z) => (v.get(x, y, z) ? undefined : col('#4a3324'))); v.box(0, 0, 1, 1, 12, 6, TIMBER); v.box(19, 0, 1, 20, 12, 6, TIMBER); }
   if (kind === 3) { v = new Vox(16, 11, 9); for (let k = 0; k < 8; k++) v.ball(4, k + .5, 4.5, k === 0 || k === 7 ? 3 : 3.7, k === 2 || k === 5 ? col('#3d3a3a') : BARK(r()), .14); v.box(9, 0, 1, 15, 6, 7, (x, y, z) => ((y === 0 || y === 5) || x === 9 || x === 14 ? TIMBER2 : col('#8a6242'))); }
-  return { vox: v, size: .13, origin: [v.nx / 2, 0, 0], w: v.nx * .13, d: v.nz * .13 };
+  return dress({ vox: v, size: .13, origin: [v.nx / 2, 0, 0], w: v.nx * .13, d: v.nz * .13 }, TH['lean' + kind], 40 + kind);
 }
 const LOGS = mix('#7a5638', '#6d4b30', '#866042'), PLANK = mix('#9a7550', '#8c6845', '#a5805a'), GLYPHC = col('#41f0e0', 1);
 export const GLYPHS = [ // sun, water, mountain, eye
@@ -339,10 +344,11 @@ export function cabin() { // 9 by 7.5 m, door towards -z; the roof is a second m
   for (const y of [9, 13]) v.box(13, y, 26, 21, y + 1, 28, () => PLANK(r())); for (const x of [13, 20]) v.box(x, 6, 26, x + 1, 17, 28, TIMBER); // the shelf for what you bring home
   const R = new Vox(W + 8, 34, D + 8), sh = ROOF[2]; for (let i = 0; i < D / 2 + 4; i++) for (const s of [0, 1]) { const z = s ? D + 7 - i : i; R.box(0, i, z, W + 8, i + 2, z + 1, () => (r() < .12 ? MOSS(r()) : sh(r()))); if (i > 4) for (const x of [4, W + 2]) R.box(x, 4, z, x + 2, i, z + 1, (q, y) => logc(y)); }
   R.box(34, 2, 18, 40, 33, 26, () => STONE(r())); R.box(36, 31, 20, 38, 34, 24, 0);
+  const under = Object.assign(new Vox(1, 1, 1), bare); void under; dress({ vox: bare, size: .25 }, SG.cabin); dress({ vox: R, size: .25 }, P => SG.cabinRoof(P, { w: W + 8, d: D + 8 }));
   return { vox: v, bare, size: .25, origin: [X, 5, D / 2], roof: { vox: R, size: .25, origin: [X + 4, -10, D / 2 + 4] }, smoke: [4.5, 10.8, .75] };
 }
-export const cabinDoor = () => { const v = new Vox(6, 10, 1), r = rng(8); v.box(0, 0, 0, 6, 10, 1, (x, y) => (y === 1 || y === 8 ? TIMBER : PLANK(r()))); v.set(4, 5, 0, GOLD); return { vox: v, size: .25, origin: [0, 0, .5] }; };
-export const board = () => { const v = new Vox(14, 1, 4), r = rng(3); v.box(0, 0, 0, 14, 1, 4, () => (r() < .5 ? TIMBER2 : PLANK(r()))); return { vox: v, size: .08, origin: [0, 0, 2] }; };
+export const cabinDoor = () => { const v = new Vox(6, 10, 1), r = rng(8); v.box(0, 0, 0, 6, 10, 1, (x, y) => (y === 1 || y === 8 ? TIMBER : PLANK(r()))); v.set(4, 5, 0, GOLD); return dress({ vox: v, size: .25, origin: [0, 0, .5] }, SG.cabinDoor); };
+export const board = () => { const v = new Vox(14, 1, 4), r = rng(3); v.box(0, 0, 0, 14, 1, 4, () => (r() < .5 ? TIMBER2 : PLANK(r()))); return dress({ vox: v, size: .08, origin: [0, 0, 2] }, SG.board); };
 export function chest() { // long side along x, front towards +z; the lid is its own piece, hinged along the back
   const W = 20, D = 12, r = rng(77), iron = mix('#4a4d57', '#3f424c', '#565a66'), wood = mix('#7a4f2e', '#6c4527', '#885a36'), b = new Vox(W, 9, D), l = new Vox(W, 7, D);
   const band = x => x === 0 || x === W - 1 || x === 5 || x === 14;
@@ -351,17 +357,18 @@ export function chest() { // long side along x, front towards +z; the lid is its
   for (const x of [1, W - 2]) for (const z of [1, D - 2]) b.set(x, 8, z, GOLD);
   for (let y = 0; y < 7; y++) for (let z = 0; z < D; z++) { const a = (z + .5 - D / 2) / (D / 2), h = y < 2 || Math.hypot(a, (y - 1) / 5.6) < 1.02, h2 = y < 1 ? z < 1 || z > D - 2 : Math.hypot(a * 1.22, (y - 1) / 4.4) >= 1.0 || y > 5; if (h && (h2 || y > 5)) for (let x = 0; x < W; x++) l.set(x, y, z, band(x) || y === 0 ? iron(r()) : wood(r())); if (h) for (const x of [0, W - 1]) l.set(x, y, z, iron(r())); }
   b.box(8, 5, D - 1, 12, 9, D, GOLD); b.box(9, 6, D - 1, 11, 8, D, GLYPHC); l.box(9, 0, D - 1, 11, 2, D, GOLD);
+  dress({ vox: b, size: .068 }, SG.storyChest); dress({ vox: l, size: .068 }, SG.storyLid);
   return { vox: b, size: .068, origin: [W / 2, 0, D / 2], lid: { vox: l, size: .068, origin: [W / 2, 0, 0] }, w: W * .068, d: D * .068, h: 9 * .068 };
 }
-export function relic() { const v = new Vox(11, 11, 3), r = rng(5); for (let y = 0; y < 11; y++) for (let x = 0; x < 11; x++) { const d = Math.hypot(x - 5, y - 5); if (d < 5.4 && d > 2.2) v.box(x, y, 0, x + 1, y + 1, 3, (X, Y, z) => (z === 1 ? STONE(r()) : Math.abs(d - 3.8) < .7 ? GLYPHC : STONE(r()))); } return { vox: v, size: .045, origin: [5.5, 5.5, 1.5] }; }
-export function fallenTree() { const v = new Vox(40, 9, 9), r = rng(14); for (let x = 0; x < 40; x++) for (let y = 0; y < 9; y++) for (let z = 0; z < 9; z++) { const d = Math.hypot(y - 4, z - 4); if (d < 3.6 - x * .03) v.set(x, y, z, x === 0 || x === 39 ? (d < 1.5 ? col('#c9a777') : col('#b08d5f')) : y > 5 && r() < .5 ? MOSS(r()) : BARK(r())); } for (const x of [9, 22, 31]) v.box(x, 5, 3, x + 2, 9, 5, () => BARK(r())); return { vox: v, size: .22, origin: [20, 1, 4.5] }; }
-export function tent() { const v = new Vox(28, 18, 26), r = rng(15), C = mix('#c9b98f', '#bcab80', '#d3c49c'); for (let i = 0; i < 14; i++) for (const x of [i, 27 - i]) v.box(x, i, 0, x + 1, i + 2, 26, () => (r() < .05 ? 0 : C(r()))); v.box(13, 0, 0, 15, 17, 1, TIMBER); v.box(13, 0, 25, 15, 17, 26, TIMBER); v.box(6, 0, 4, 12, 2, 20, col('#6b4a7a')); return { vox: v, size: .1, origin: [14, 0, 13] }; }
-export function embers() { const v = new Vox(12, 6, 12), r = rng(16); for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283; v.box(6 + Math.cos(a) * 5 - .5, 0, 6 + Math.sin(a) * 5 - .5, 6 + Math.cos(a) * 5 + 1, 2, 6 + Math.sin(a) * 5 + 1, () => STONE(r())); } v.box(3, 0, 5, 9, 2, 7, TIMBER); v.box(5, 0, 3, 7, 3, 9, TIMBER2); v.set(5, 2, 5, col('#ff7a2a', 1)); v.set(7, 1, 6, col('#ff7a2a', 1)); return { vox: v, size: .1, origin: [6, 0, 6] }; }
+export function relic() { const v = new Vox(11, 11, 3), r = rng(5); for (let y = 0; y < 11; y++) for (let x = 0; x < 11; x++) { const d = Math.hypot(x - 5, y - 5); if (d < 5.4 && d > 2.2) v.box(x, y, 0, x + 1, y + 1, 3, (X, Y, z) => (z === 1 ? STONE(r()) : Math.abs(d - 3.8) < .7 ? GLYPHC : STONE(r()))); } return dress({ vox: v, size: .045, origin: [5.5, 5.5, 1.5] }, SG.relic); }
+export function fallenTree() { const v = new Vox(40, 9, 9), r = rng(14); for (let x = 0; x < 40; x++) for (let y = 0; y < 9; y++) for (let z = 0; z < 9; z++) { const d = Math.hypot(y - 4, z - 4); if (d < 3.6 - x * .03) v.set(x, y, z, x === 0 || x === 39 ? (d < 1.5 ? col('#c9a777') : col('#b08d5f')) : y > 5 && r() < .5 ? MOSS(r()) : BARK(r())); } for (const x of [9, 22, 31]) v.box(x, 5, 3, x + 2, 9, 5, () => BARK(r())); return dress({ vox: v, size: .22, origin: [20, 1, 4.5] }, SG.fallenTree); }
+export function tent() { const v = new Vox(28, 18, 26), r = rng(15), C = mix('#c9b98f', '#bcab80', '#d3c49c'); for (let i = 0; i < 14; i++) for (const x of [i, 27 - i]) v.box(x, i, 0, x + 1, i + 2, 26, () => (r() < .05 ? 0 : C(r()))); v.box(13, 0, 0, 15, 17, 1, TIMBER); v.box(13, 0, 25, 15, 17, 26, TIMBER); v.box(6, 0, 4, 12, 2, 20, col('#6b4a7a')); return dress({ vox: v, size: .1, origin: [14, 0, 13] }, SG.tent); }
+export function embers() { const v = new Vox(12, 6, 12), r = rng(16); for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283; v.box(6 + Math.cos(a) * 5 - .5, 0, 6 + Math.sin(a) * 5 - .5, 6 + Math.cos(a) * 5 + 1, 2, 6 + Math.sin(a) * 5 + 1, () => STONE(r())); } v.box(3, 0, 5, 9, 2, 7, TIMBER); v.box(5, 0, 3, 7, 3, 9, TIMBER2); v.set(5, 2, 5, col('#ff7a2a', 1)); v.set(7, 1, 6, col('#ff7a2a', 1)); return dress({ vox: v, size: .1, origin: [6, 0, 6] }, SG.embers); }
 export function pillar() { const n = 11, v = new Vox(n, 26, n), r = rng(17); v.box(1, 0, 1, n - 1, 24, n - 1, () => (r() < .06 ? MOSS(r()) : PALE(r()))); v.box(0, 0, 0, n, 3, n, () => STONE(r())); v.box(0, 22, 0, n, 25, n, () => STONE(r())); v.box(2, 25, 2, 9, 26, 9, () => MOSS(r()));
-  GLYPHS.forEach((g, f) => g.forEach((row, j) => [...row].forEach((b, i) => { if (b !== '1') return; const y = 17 - j, a = i + 2, m = n - 1 - a; if (f === 0) v.set(a, y, n - 2, GLYPHC); if (f === 1) v.set(n - 2, y, m, GLYPHC); if (f === 2) v.set(m, y, 1, GLYPHC); if (f === 3) v.set(1, y, a, GLYPHC); }))); return { vox: v, size: .13, origin: [n / 2, 1, n / 2] }; }
-export function slab(order) { const v = new Vox(31, 14, 5), r = rng(18); v.box(0, 0, 0, 31, 13, 4, (x, y) => ((x < 2 && y > 9) || (x > 28 && y > 7) || r() < .02 ? 0 : STONE(r()))); order.forEach((g, k) => GLYPHS[g].forEach((row, j) => [...row].forEach((b, i) => { if (b === '1') v.set(3 + k * 9 + i, 10 - j, 3, GLYPHC); }))); return { vox: v, size: .07, origin: [15.5, 0, 2] }; }
-export function altar() { const v = new Vox(20, 11, 20), r = rng(19); v.box(0, 0, 0, 20, 2, 20, () => STONE(r())); v.box(2, 2, 2, 18, 4, 18, () => STONE(r())); v.box(5, 4, 5, 15, 9, 15, () => PALE(r())); v.box(4, 9, 4, 16, 11, 16, () => PALE(r())); v.box(7, 10, 9, 13, 11, 11, 0); v.box(3, 3, 3, 17, 4, 17, (x, y, z) => ((x === 3 || x === 16 || z === 3 || z === 16) ? GLYPHC : undefined)); return { vox: v, size: .12, origin: [10, 1, 10] }; }
-export function waystone() { const v = new Vox(7, 13, 5), r = rng(20); v.box(0, 0, 0, 7, 12, 5, (x, y) => (y > 9 && Math.abs(x - 3) > 12 - y ? 0 : r() < .15 ? MOSS(r()) : STONE(r()))); for (const [x, y] of [[3, 9], [2, 8], [4, 8], [1, 7], [5, 7], [3, 7], [3, 6], [3, 5], [3, 4]]) { v.set(x, y, 4, GLYPHC); v.set(x, y, 0, GLYPHC); } return { vox: v, size: .12, origin: [3.5, 1, 2.5] }; }
+  GLYPHS.forEach((g, f) => g.forEach((row, j) => [...row].forEach((b, i) => { if (b !== '1') return; const y = 17 - j, a = i + 2, m = n - 1 - a; if (f === 0) v.set(a, y, n - 2, GLYPHC); if (f === 1) v.set(n - 2, y, m, GLYPHC); if (f === 2) v.set(m, y, 1, GLYPHC); if (f === 3) v.set(1, y, a, GLYPHC); }))); return dress({ vox: v, size: .13, origin: [n / 2, 1, n / 2] }, SG.pillar); }
+export function slab(order) { const v = new Vox(31, 14, 5), r = rng(18); v.box(0, 0, 0, 31, 13, 4, (x, y) => ((x < 2 && y > 9) || (x > 28 && y > 7) || r() < .02 ? 0 : STONE(r()))); order.forEach((g, k) => GLYPHS[g].forEach((row, j) => [...row].forEach((b, i) => { if (b === '1') v.set(3 + k * 9 + i, 10 - j, 3, GLYPHC); }))); return dress({ vox: v, size: .07, origin: [15.5, 0, 2] }, P => SG.slab(P, order)); }
+export function altar() { const v = new Vox(20, 11, 20), r = rng(19); v.box(0, 0, 0, 20, 2, 20, () => STONE(r())); v.box(2, 2, 2, 18, 4, 18, () => STONE(r())); v.box(5, 4, 5, 15, 9, 15, () => PALE(r())); v.box(4, 9, 4, 16, 11, 16, () => PALE(r())); v.box(7, 10, 9, 13, 11, 11, 0); v.box(3, 3, 3, 17, 4, 17, (x, y, z) => ((x === 3 || x === 16 || z === 3 || z === 16) ? GLYPHC : undefined)); return dress({ vox: v, size: .12, origin: [10, 1, 10] }, SG.altar); }
+export function waystone() { const v = new Vox(7, 13, 5), r = rng(20); v.box(0, 0, 0, 7, 12, 5, (x, y) => (y > 9 && Math.abs(x - 3) > 12 - y ? 0 : r() < .15 ? MOSS(r()) : STONE(r()))); for (const [x, y] of [[3, 9], [2, 8], [4, 8], [1, 7], [5, 7], [3, 7], [3, 6], [3, 5], [3, 4]]) { v.set(x, y, 4, GLYPHC); v.set(x, y, 0, GLYPHC); } return dress({ vox: v, size: .12, origin: [3.5, 1, 2.5] }, SG.waystone); }
 export function keepsake(i) { // eight small finds
   const v = new Vox(9, 11, 5), c = h => col(h), g = c('#e8b440'), b = c('#b98a3a');
   [() => { v.box(3, 0, 1, 4, 3, 3, c('#29426c')); v.box(5, 0, 1, 6, 3, 3, c('#29426c')); v.box(3, 3, 1, 6, 7, 3, c('#b0322c')); v.box(3, 7, 1, 6, 9, 3, c('#e0a982')); v.box(3, 9, 1, 6, 11, 3, c('#2b2422')); v.box(7, 2, 1, 8, 9, 2, b); },
