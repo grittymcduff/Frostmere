@@ -1,17 +1,19 @@
 // Jointed bodies. Every limb hangs from the one before it, so a step travels from hip to knee to foot.
 import * as THREE from 'three';
 import { face } from './faces.js';
-import { clothes } from './town.js';
+import { body, dog as dogShape } from './body.js';
 import { mesh } from './voxel.js';
 import { humanParts, dogParts, BODY as S, DOG as U } from './models.js';
 const J = (p, x, y, z) => { const o = new THREE.Object3D(); o.position.set(x, y, z); p.add(o); return o; };
-export function skeleton() {
+export function skeleton(hd = 0) { // hd: head size for the shaped figures; 0 keeps the old square build
   const root = new THREE.Object3D(), hips = J(root, 0, 17 * S, 0), waist = J(hips, 0, 0, 0), neck = J(waist, 0, 13 * S, 0);
   const b = { root, hips, waist, neck, flapB: J(hips, 0, 0, -.13), flapF: J(hips, 0, 0, .13), pack: J(waist, 0, 8 * S, -.17) };
-  for (const [n, s] of [['L', 1], ['R', -1]]) { b['sh' + n] = J(waist, s * 7.4 * S, 11.5 * S, 0); b['el' + n] = J(b['sh' + n], 0, -5.5 * S, 0); b['hip' + n] = J(hips, s * 2.8 * S, 0, 0); b['kn' + n] = J(b['hip' + n], 0, -8 * S, 0); }
+  for (const [n, s] of [['L', 1], ['R', -1]]) { b['sh' + n] = J(waist, s * (hd ? hd > .7 ? .252 : hd < .61 ? .240 : .284 : 7.4 * S), hd ? .505 : 11.5 * S, 0); b['el' + n] = J(b['sh' + n], 0, -5.5 * S, 0); b['hip' + n] = J(hips, s * (hd ? hd < .61 ? .088 : .102 : 2.8 * S), 0, 0); b['kn' + n] = J(b['hip' + n], 0, -8 * S, 0); }
+  if (hd) { neck.position.y = .672; neck.position.z = .012; neck.scale.setScalar(hd); }
   return b;
 }
-export const SLOTS = [['waist', 'torso'], ['neck', 'head'], ['flapB', 'skirt'], ['flapF', 'skirt'], ['shL', 'armU'], ['shR', 'armU'], ['elL', 'armL'], ['elR', 'armL'], ['hipL', 'legU'], ['hipR', 'legU'], ['knL', 'legL'], ['knR', 'legL']];
+export const headOf = f => (f?.child ? .93 : f?.lashes ? .60 : .615);
+export const SLOTS = [['waist', 'torso'], ['neck', 'head'], ['flapB', 'skirtB'], ['flapF', 'skirtF'], ['shL', 'armU'], ['shR', 'armU'], ['elL', 'armL'], ['elR', 'armL'], ['hipL', 'legU'], ['hipR', 'legU'], ['knL', 'legL'], ['knR', 'legL']];
 // ph: stride phase, k: 0 still .. 1 walking .. 2 running
 export function pose(b, ph, k, t, seed = 0) {
   const w = Math.min(k, 1), run = Math.max(0, k - 1), s = Math.sin(ph), c = Math.cos(ph), A = .52 * w + .42 * run, br = Math.sin(t * 1.6 + seed);
@@ -25,7 +27,7 @@ export function pose(b, ph, k, t, seed = 0) {
 }
 const mat4 = (g, m) => { const o = new THREE.Mesh(g, m); o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; return o; };
 export function traveller(look, scale, mat) {
-  const g = look.face ? clothes(look, mesh) : humanParts(look), b = skeleton(); for (const [j, p] of SLOTS) if (p !== 'head' || !look.face) b[j].add(mat4(g[p], mat)); const fc = look.face ? face(look.face, look.faceMat || mat) : null; if (fc) b.neck.add(fc); if (g.pack) b.pack.add(mat4(g.pack, mat));
+  const g = look.face ? body(look, mesh, look.hero ? .0150 : look.fine || .021) : humanParts(look), b = skeleton(look.face ? headOf(look.face) : 0); if (!look.face) g.skirtB = g.skirtF = g.skirt; for (const [j, p] of SLOTS) if (p !== 'head' || !look.face) b[j].add(mat4(g[p], look.face ? look.faceMat || mat : mat)); const fc = look.face ? face(look.face, look.faceMat || mat) : null; if (fc) b.neck.add(fc); if (g.pack) b.pack.add(mat4(g.pack, look.face ? look.faceMat || mat : mat));
   b.root.scale.setScalar(scale); b.root.rotation.order = 'YXZ';
   return { b, face: fc, root: b.root, scale, ph: Math.random() * 6, k: 0, yaw: Math.PI, pos: new THREE.Vector3(), vy: 0, packV: 0, packA: 0, lastY: 0, bend: 0, bd: 0, swim: 0, sw: 0, ride: 0, swing: 0, shoot: 0, fish: 0,
     update(dt, speed, t, air) {
@@ -47,19 +49,19 @@ export function traveller(look, scale, mat) {
     } };
 }
 export function hound(mat) {
-  const g = dogParts(), root = new THREE.Object3D(), D = {}, H = 15.5 * U; const add = (p, k, x, y, z) => { const o = J(p, x * U, y * U, z * U); o.add(mat4(g[k], mat)); return o; }; // offsets in blocks
+  const g = dogShape(mesh), root = new THREE.Object3D(), D = {}, H = 15.5 * U; const add = (p, k, x, y, z) => { const o = J(p, x * U, y * U, z * U); o.add(mat4(g[k], mat)); return o; }; // offsets in blocks
   D.body = add(root, 'body', 0, 15.5, 0); D.neck = add(D.body, 'neck', 0, 2, 8.5); D.head = add(D.neck, 'head', 0, 9.5, .5);
-  D.ears = [1, -1].map(s => { const e = add(D.head, 'ear', s * 3.6, 5.5, -.5), t = add(e, 'earTip', 0, 5.4, 0); e.scale.setScalar(.82); return { e, t, s, a: 0, v: 0 }; });
+  D.ears = [1, -1].map(s => { const e = add(D.head, 'ear', s * 2.7, 4.7, -.3), t = add(e, 'earTip', 0, 4.0, 0); e.scale.setScalar(.82); return { e, t, s, a: 0, v: 0 }; });
   D.legs = [[3, 8], [-3, 8], [3, -8.5], [-3, -8.5]].map(([x, z], i) => { const u = add(D.body, i < 2 ? 'legF' : 'legB', x, i < 2 ? -3.6 : -2.6, z), l = add(u, 'shin', 0, i < 2 ? -5.2 : -5.6, i < 2 ? 0 : -.6); return [u, l]; });
   D.tail = ['tail', 'tail', 'tailDark', 'tailDark', 'tailTip', 'tailTip'].map((k, i, a) => (a[i] = add(i ? a[i - 1] : D.body, k, 0, i ? 4.3 : 4.2, i ? 0 : -10.6)));
-  return { root, neck: D.neck, pos: new THREE.Vector3(), yaw: Math.PI, ph: 0, k: 0, up: 0, still: 0, sit: 0, sleep: false, sl: 0, dig: 0,
+  return { root, joints: D, neck: D.neck, pos: new THREE.Vector3(), yaw: Math.PI, ph: 0, k: 0, up: 0, still: 0, sit: 0, sleep: false, sl: 0, dig: 0,
     update(dt, speed, t) {
       this.k += (Math.min(1, speed / 6) - this.k) * Math.min(1, dt * 8); this.v = speed; const k = this.k, m = this.swim ? Math.max(.7, Math.min(1, speed / 1.5)) : Math.min(1, speed / 1.5); this.ph += this.swim ? dt * 9 : dt * speed * (7.4 - 4.2 * k);
       D.legs.forEach(([u, l], i) => { const q = this.ph + (k > .6 ? [0, .5, Math.PI, Math.PI + .5][i] : [0, Math.PI, Math.PI, 0][i]), s = Math.sin(q), c = Math.max(0, Math.cos(q)), A = .5 * m + .45 * k; if (i < 2) { u.rotation.x = -A * s; l.rotation.x = .04 + (.8 * m + .3 * k) * c; } else { u.rotation.x = -.16 - A * s; l.rotation.x = .26 - (.45 * m + .2 * k) * c; } });
       D.body.position.y = H + Math.abs(Math.sin(this.ph)) * (.012 * m + .045 * k); D.body.rotation.x = Math.sin(this.ph) * .13 * k; D.neck.rotation.x = .42 + .22 * k - Math.sin(this.ph) * .08 * k;
       D.head.rotation.set(-.36 - .2 * k + Math.sin(t * 1.1) * .06, (1 - m) * Math.sin(t * .7) * .55, (1 - m) * Math.sin(t * .31) * .2);
       // ears: the base swings a little, the tips flop after it. One stands taller than the other.
-      D.ears.forEach((q, i) => { q.v += (-q.a * 130 - q.v * 7 + Math.cos(this.ph + i * .5) * 34 * k + (i ? 1 : -1) * Math.cos(t * .31) * 1.5 * (1 - m)) * dt; q.a += q.v * dt; q.e.rotation.set(-k * .45 - q.a * .4, 0, -q.s * (.52 + i * .12)); q.t.rotation.set((i ? 1.25 : .75) + q.a * 2.2 - k * .5, 0, -q.s * (i ? .75 : .45)); });
+      D.ears.forEach((q, i) => { q.v += (-q.a * 130 - q.v * 7 + Math.cos(this.ph + i * .5) * 34 * k + (i ? 1 : -1) * Math.cos(t * .31) * 1.5 * (1 - m)) * dt; q.a += q.v * dt; q.e.rotation.set(-k * .45 - q.a * .4, 0, -q.s * (.52 + i * .12)); q.t.rotation.set((i ? 1.75 : 1.45) + q.a * 2.2 - k * .5, 0, -q.s * (i ? .75 : .45)); });
       this.up += (m - this.up) * Math.min(1, dt * 3); D.tail.forEach((q, i) => { q.rotation.x = i ? .20 + .06 * this.up : -2.05 + .75 * this.up; q.rotation.z = Math.sin(t * (8 + 4 * m + (this.joy > 0 ? 9 : 0)) - i * .55) * (.10 + i * .035 + (this.joy > 0 ? .12 : 0)); });
       // left waiting, he sits
       this.still = speed < .1 ? this.still + dt : 0; this.sit += (((this.still > 2.5 || this.joy > 0) && !this.swim && !this.sleep && !this.dig ? 1 : 0) - this.sit) * Math.min(1, dt * 4); const z = this.sit;
