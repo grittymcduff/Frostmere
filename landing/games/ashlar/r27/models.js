@@ -80,23 +80,24 @@ const BARK = mix('#5b3f29', '#4d3422', '#694a32', '#443020');
 export function pine(seed) {
   const r = rng(seed + 400), h = 34 + (r() * 22 | 0), R = 8 + r() * 4, n = 26, v = new Vox(n, h + 4, n), c = n / 2, L = mix('#36523a', '#3e5e40', '#2e4733', '#496a46');
   v.box(c - 1, 0, c - 1, c + 1, h - 4, c + 1, () => BARK(r()));
-  for (let y = 6; y < h + 3; y++) { const t = 1 - (y - 6) / (h - 3), rr = R * t * (0.62 + 0.38 * (1 - ((y - 6) % 6) / 6)) + 0.6; for (let z = 0; z < n; z++) for (let x = 0; x < n; x++) { const d = Math.hypot(x + .5 - c, z + .5 - c); if (d < rr && (d > rr - 3 || y > h - 6) && r() < 0.9) v.set(x, y, z, L(r())); } }
+  for (let y = 6; y < h + 3; y++) { const t = 1 - (y - 6) / (h - 3), rr = R * t * (0.62 + 0.38 * (1 - ((y - 6) % 6) / 6)) + 0.6; for (let z = 0; z < n; z++) for (let x = 0; x < n; x++) { const d = Math.hypot(x + .5 - c, z + .5 - c); if (d < rr && (d > rr - 3 || y > h - 6) ) v.set(x, y, z, L(r())); } }
   for (let y = 6; y < h - 2; y += 3) { const rr = R * (1 - (y - 6) / (h - 3)) * .8, k = (y / 3 | 0) & 1; for (let i = 1; i < rr; i++) for (const q of [-1, 1]) { const x = k ? c + q * i : c, z = k ? c : c + q * i; if (!v.get(x | 0, y, z | 0)) v.set(x | 0, y, z | 0, BARK(.3)); } } v.box(c - 1, h - 6, c - 1, c + 1, h + 1, c + 1, (x, y, z) => (v.get(x, y, z) ? undefined : L(.2)));
   return tidy({ vox: v, size: .25, origin: [c, 2, c] });
 }
 export function oak(seed, fruit) {
   const r = rng(seed + 900), n = 34, h = fruit ? 24 : 34, v = new Vox(n, h + 8, n), c = n / 2, L = fruit ? mix('#6b8a44', '#5e7c3c', '#799a50') : mix('#587a3e', '#4b6b36', '#66894a', '#759854');
   v.box(c - 1.5, 0, c - 1.5, c + 1.5, h * .6, c + 1.5, () => BARK(r()));
-  const leaf = (x, y, z, d) => (d < .62 || r() < .12 ? undefined : fruit && r() < .06 ? col('#d8402c') : L(r()));
-  v.ball(c, h * .7, c, fruit ? 9 : 11, leaf, .8);
+  const leaf = (x, y, z, d) => (d < .55 ? undefined : L(r())), puffs = (X, Y, Z, q, m) => { for (let i = 0; i < m; i++) { const u = r() * 1.7 - .7, a = r() * 6.283, w = Math.sqrt(1 - Math.min(1, u * u)); v.ball(X + Math.cos(a) * w * q, Y + u * q * .8, Z + Math.sin(a) * w * q, 1.8 + r() * 1.7, leaf, .85); } };
+  v.ball(c, h * .7, c, fruit ? 9 : 11, leaf, .8); puffs(c, h * .7, c, fruit ? 8.6 : 10.6, 26);
   for (let i = 0; i < 6; i++) { const a = i * 1.05 + r(), q = fruit ? 5 : 8; v.ball(c + Math.cos(a) * q, h * (.55 + r() * .3), c + Math.sin(a) * q, 5 + r() * 3, leaf, .8); }
+  if (fruit) for (let i = 0, k = 0; i < 4000 && k < 26; i++) { const x = r() * n | 0, y = r() * (h + 8) | 0, z = r() * n | 0; if (!v.get(x, y, z) && y > h * .4 && (v.get(x + 1, y, z) || v.get(x - 1, y, z) || v.get(x, y, z + 1) || v.get(x, y, z - 1))) { v.box(x, y - 1, z, x + 2, y + 1, z + 2, col('#d8402c')); k++; } }
   return tidy({ vox: v, size: .25, origin: [c, 2, c] });
 }
 export function bigTree() { // frames the first view, with the lantern hanging from its branch
   const r = rng(5), v = new Vox(92, 84, 72), cx = 26, cz = 34, L = mix('#527640', '#5f864a', '#456536', '#6d9455');
   for (let y = 0; y < 60; y++) { const R = 6.2 + 5 * Math.exp(-y / 7) - y * .035; for (let z = -12; z < 12; z++) for (let x = -12; x < 12; x++) if (Math.hypot(x + .5, z + .5) < R + Math.sin(Math.atan2(z, x) * 5) * .9) v.set(cx + x, y, cz + z, BARK(r())); }
   const limb = (x, y, z, dx, dy, dz, n, w) => { for (let i = 0; i < n; i++) { v.box(x - w, y - w, z - w, x + w, y + w, z + w, () => BARK(r())); x += dx; y += dy; z += dz; } return [x, y, z]; };
-  const leaf = (x, y, z, d) => (d < .55 || r() < .16 ? undefined : L(r()));
+  const leaf = (x, y, z, d) => (d < .5 || d > .80 + .2 * (Math.sin(x * .62 + z * .41) * Math.sin(z * .57 - y * .5) * Math.sin(y * .66 + x * .3) * 1.6 + .6) ? undefined : L(r()));
   for (const [dx, dy, dz, n] of [[1, .35, .1, 44], [.8, .6, -.6, 34], [-.7, .7, .3, 22], [.3, .7, .7, 30], [-.2, .8, -.6, 26], [.9, .5, .45, 36]]) { const e = limb(cx, 48, cz, dx, dy, dz, n, 2); v.ball(e[0], Math.min(72, e[1]), e[2], 13, leaf, .62); v.ball(e[0] - dx * 12, Math.min(74, e[1]), e[2] + 6, 11, leaf, .62); }
   v.ball(cx + 4, 70, cz, 16, leaf, .7);
   { const e = limb(cx, 30, cz + 2, 1, .10, .12, 26, 2); v.ball(e[0] - 2, 39, e[2], 11, leaf, .5); v.ball(e[0] + 10, 37, e[2] + 3, 9, leaf, .55); v.ball(e[0] - 14, 42, e[2] + 5, 9, leaf, .5); v.ball(e[0] + 20, 40, e[2] - 4, 7, leaf, .55); }
@@ -330,6 +331,7 @@ export function cabin() { // 9 by 7.5 m, door towards -z; the roof is a second m
   for (let x = 0; x < W; x++) for (let z = 0; z < D; z++) if ((x === 0 || z === 0 || x === W - 1 || z === D - 1) && !(z === 0 && x > 13 && x < 22)) v.box(x, 6, z, x + 1, 7 + (r() < .35 ? 1 : 0), z + 1, () => STONE(r()));
   v.box(14, 6, 0, 22, 17, 2, TIMBER); v.box(15, 6, 0, 21, 16, 2, 0);
   const pane = col('#ffe2a0', .62); for (const [x, z, a] of [[0, 11, 1], [W - 2, 4, 1], [6, 0, 0], [26, 0, 0]]) { if (a) { v.box(x, 9, z - 1, x + 2, 15, z + 7, TIMBER); v.box(x, 10, z, x + 2, 14, z + 6, (q, y, k) => (k === z + 3 || y === 12 ? TIMBER2 : pane)); } else { v.box(x - 1, 9, z, x + 7, 15, z + 2, TIMBER); v.box(x, 10, z, x + 6, 14, z + 2, (q, y) => (q === x + 3 || y === 12 ? TIMBER2 : pane)); } }
+  const bare = new Vox(W, 20, D); bare.d.set(v.d); // the furniture below is only there to bump into; craft.js draws it
   v.box(30, 6, 12, 34, 18, 22, () => STONE(r())); v.box(29, 12, 12, 34, 13, 22, () => PALE(r())); v.box(30, 6, 15, 33, 11, 19, 0); v.box(29, 6, 14, 31, 7, 20, () => PALE(r())); // hearth
   const rug = [col('#8f2f2a'), col('#c79a4a'), col('#2f4a78')]; v.box(12, 5, 8, 25, 6, 19, (x, y, z) => { const e = Math.min(x - 12, 24 - x, z - 8, 18 - z); return e === 0 ? rug[1] : e === 1 ? rug[2] : (x + z) % 6 === 0 ? rug[1] : rug[0]; });
   for (const [z, c, w] of [[18, '#2f4a78', 7], [4, '#8c2f2a', 5]]) { v.box(2, 6, z, 12, 8, z + w, TIMBER2); v.box(2, 8, z, 12, 9, z + w, (x) => (x < 4 ? col('#f5dfba') : col(c))); v.box(2, 6, z, 3, 11, z + w, TIMBER); v.box(2, 9, z + 1, 4, 10, z + w - 1, col('#fbe4bd')); }
@@ -337,7 +339,7 @@ export function cabin() { // 9 by 7.5 m, door towards -z; the roof is a second m
   for (const y of [9, 13]) v.box(13, y, 26, 21, y + 1, 28, () => PLANK(r())); for (const x of [13, 20]) v.box(x, 6, 26, x + 1, 17, 28, TIMBER); // the shelf for what you bring home
   const R = new Vox(W + 8, 34, D + 8), sh = ROOF[2]; for (let i = 0; i < D / 2 + 4; i++) for (const s of [0, 1]) { const z = s ? D + 7 - i : i; R.box(0, i, z, W + 8, i + 2, z + 1, () => (r() < .12 ? MOSS(r()) : sh(r()))); if (i > 4) for (const x of [4, W + 2]) R.box(x, 4, z, x + 2, i, z + 1, (q, y) => logc(y)); }
   R.box(34, 2, 18, 40, 33, 26, () => STONE(r())); R.box(36, 31, 20, 38, 34, 24, 0);
-  return { vox: v, size: .25, origin: [X, 5, D / 2], roof: { vox: R, size: .25, origin: [X + 4, -10, D / 2 + 4] }, smoke: [4.5, 10.8, .75] };
+  return { vox: v, bare, size: .25, origin: [X, 5, D / 2], roof: { vox: R, size: .25, origin: [X + 4, -10, D / 2 + 4] }, smoke: [4.5, 10.8, .75] };
 }
 export const cabinDoor = () => { const v = new Vox(6, 10, 1), r = rng(8); v.box(0, 0, 0, 6, 10, 1, (x, y) => (y === 1 || y === 8 ? TIMBER : PLANK(r()))); v.set(4, 5, 0, GOLD); return { vox: v, size: .25, origin: [0, 0, .5] }; };
 export const board = () => { const v = new Vox(14, 1, 4), r = rng(3); v.box(0, 0, 0, 14, 1, 4, () => (r() < .5 ? TIMBER2 : PLANK(r()))); return { vox: v, size: .08, origin: [0, 0, 2] }; };

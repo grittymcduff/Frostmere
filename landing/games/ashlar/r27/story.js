@@ -1,5 +1,6 @@
 // Chapter One: the cabin, the bell, the first sight of Crownwatch, and the Ancient Ring.
 import * as THREE from 'three';
+import { furnishCabin } from './craft.js';
 import * as M from './models.js';
 import { mesh, blockMaterial } from './voxel.js';
 const $ = i => document.getElementById(i), V = (x, y, z) => new THREE.Vector3(x, y, z), ease = t => t * t * (3 - 2 * t);
@@ -13,7 +14,7 @@ export function createStory(G) {
   const near = (a, x, z) => Math.hypot(a.pos.x - x, a.pos.z - z);
 
   // ---- the cabin ----
-  const cab = M.cabin(), cy = 98.27, fy = cy + .25; add(cab, C.x, cy, C.z, 0, { moss: 0 }); G.solid(cab, C.x, cy, C.z); const fade = { value: 0 };
+  const cab = M.cabin(), cy = 98.27, fy = cy + .25; add({ ...cab, vox: cab.bare }, C.x, cy, C.z, 0, { moss: 0 }); G.scene.add(furnishCabin(C.x - 4.5, cy + .25, C.z - 3.75)); G.solid(cab, C.x, cy, C.z); const fade = { value: 0 };
   const roof = new THREE.Mesh(mesh(cab.roof.vox, .25, cab.roof.origin), blockMaterial({ grain: .25, uF: fade })); roof.position.set(C.x, cy, C.z); roof.castShadow = roof.receiveShadow = true; scene.add(roof); G.smokes.unshift([C.x + cab.smoke[0], cy + cab.smoke[1], C.z + cab.smoke[2]]);
   const L = (i, k) => [C.x + (i - 18) * .25, C.z + (k - 15) * .25], wallR = (i0, k0, i1, k1) => { const a = L(i0, k0), b = L(i1, k1); return rect((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, b[0] - a[0], b[1] - a[1], 'cabin'); };
   for (const w of [[0, 0, 15, 2], [21, 0, 36, 2], [0, 0, 2, 30], [34, 0, 36, 30], [0, 28, 36, 30], [29, 12, 34, 22], [2, 18, 11, 25], [2, 4, 11, 9], [22, 23, 29, 28], [13, 26, 21, 28]]) wallR(...w);
@@ -22,7 +23,7 @@ export function createStory(G) {
   const cm = M.chest(), chP = L(5.5, 13.5), chest = add(cm, chP[0], fy, chP[1], Math.PI / 2, { worn: 0 }), lid = add(cm.lid, chP[0] - cm.d / 2, fy + cm.h, chP[1], Math.PI / 2, { worn: 0 }); lid.rotation.order = 'YXZ'; wallR(2, 10.4, 7.2, 16.6);
   const seam = new THREE.Mesh(new THREE.BoxGeometry(cm.d * .92, .045, cm.w * .94), new THREE.MeshBasicMaterial({ color: new THREE.Color(.5, 3, 2.8), fog: false })); seam.position.set(chP[0] + .02, fy + cm.h, chP[1]); scene.add(seam); let knock = 0;
   const rel = M.relic(), relic = add(rel, chP[0], fy + .3, chP[1], Math.PI / 2);
-  const fire = []; for (let i = 0; i < 9; i++) { const f = new THREE.Mesh(new THREE.BoxGeometry(.14, .14, .14), new THREE.MeshBasicMaterial({ color: new THREE.Color(...[[3, 1.1, .2], [3, .6, .1], [3.2, 1.9, .5]][i % 3]), fog: false })); scene.add(f); fire.push(f); } const fp = L(31.4, 17);
+  const fire = []; for (let i = 0; i < 9; i++) { const f = new THREE.Mesh(new THREE.ConeGeometry(.085, .27, 7), new THREE.MeshBasicMaterial({ color: new THREE.Color(...[[3, 1.1, .2], [3, .6, .1], [3.2, 1.9, .5]][i % 3]), fog: false })); scene.add(f); fire.push(f); } const fp = L(31.4, 17);
   const shelf = KEEP.map((k, i) => { const p = L(14 + (i % 4) * 1.95, 27); const o = add(M.keepsake(i), p[0], cy + (i < 4 ? 2.27 : 1.27), p[1], Math.PI); o.visible = false; return o; });
   // ---- the woods ----
   const tp = core.paths[core.paths.length - 2].pts, at = z => tp.reduce((b, p) => (Math.abs(p[1] - z) < Math.abs(b[1] - z) ? p : b)), lg = at(47), logM = M.fallenTree(), log = add(logM, lg[0], G2(lg[0], lg[1]) + .1, lg[1], .08), logR = rect(lg[0], lg[1], 8, 1.3, 'log');

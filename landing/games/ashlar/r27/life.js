@@ -1,5 +1,6 @@
 // What fills the world: rooms with people in them, things kept in chests, a busy castle, and a compass that knows what you are looking for.
 import * as THREE from 'three';
+import { chest } from './craft.js';
 import { mesh, blockMaterial } from './voxel.js';
 import * as M from './models.js';
 import * as PR from './props.js';
@@ -61,8 +62,8 @@ const LOOT = ['pennies', 'pennies', 'pennies', 'honey', 'pennies', 'bone', 'penn
 export function createLife(G) { // G: scene, adv, story, plan, traveller, mat, matH, chars, audio, later, save, core, doors, isNight, inCabin
   const { scene, audio, plan: P } = G, mats = {}, mat = g => (mats[g] ||= blockMaterial({ grain: g, glow: 1.3, worn: 0 })), F = () => G.adv.f(), S = () => G.story.S, say = (...l) => G.story.say(...l), toast = (a, b) => G.story.toast(a, b);
   const geo = {}, part = (k, m) => { const g = (geo[k] ||= mesh(m.vox, m.size, m.origin)); const o = new THREE.Mesh(g, mat(m.size)); o.castShadow = o.receiveShadow = true; return o; };
-  const boxes = []; // every chest there is, indoors and out
-  const makeBox = (parent, id, x, y, z, a, kind, room, give, stump) => { const g = new THREE.Group(), m = PR.box(kind), b = part('box' + kind, m), l = part('lid' + kind, m.lid); l.position.set(0, m.h, -m.d / 2); if (stump) { g.scale.setScalar(.8); b.position.y = l.position.y; b.position.y = .35; l.position.y = m.h + .35; } g.add(b, l); g.position.set(x, y, z); g.rotation.y = a; parent.add(g); const o = { id, g, lid: l, x, y, z, a, room, give, up: 0, open: () => !!F().box?.[id] }; o.up = o.open() ? 1 : 0; boxes.push(o); return o; };
+  const chests = {}, boxes = []; // every chest there is, indoors and out
+  const makeBox = (parent, id, x, y, z, a, kind, room, give, stump) => { const g = new THREE.Group(), m = (chests[kind] ||= chest(kind)), b = m.base.clone(), l = m.lid.clone(); l.position.set(0, m.h, -m.d / 2); if (stump) { g.scale.setScalar(.8); b.position.y = l.position.y; b.position.y = .35; l.position.y = m.h + .35; } g.add(b, l); g.position.set(x, y, z); g.rotation.y = a; parent.add(g); const o = { id, g, lid: l, x, y, z, a, room, give, up: 0, open: () => !!F().box?.[id] }; o.up = o.open() ? 1 : 0; boxes.push(o); return o; };
   const coin = part('coin', { vox: (() => { const v = M.keepsake(2); return v.vox; })(), size: .05, origin: M.keepsake(2).origin }); coin.visible = false; scene.add(coin); let show = null;
   const purse = n => { const f = F(); f.pence = (f.pence || 0) + n; };
   const give = b => { const f = F(), k = b.give; if (k?.keep !== undefined) { G.story.grab(k.keep); return; } if (k?.run) return k.run(b); const h = [...b.id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7), t = LOOT[h % LOOT.length]; if (t === 'honey') { G.wild.hearts = 9; toast('Honeycomb', 'Shared three ways. Every heart is full again.'); } else if (t === 'bone') { G.chars().dog.joy = 6; audio.pant(); purse(2); toast('A bone, and two pennies', 'Charlie takes his share at once.'); } else { const n = 3 + h % 6; purse(n); toast(`${n} pennies`, `You have ${f.pence}. ${f.pence >= 8 ? 'The tailor in Bellwater would like to meet you.' : ''}`); } audio.chime(); };

@@ -60,15 +60,15 @@ export function water(core) {
     fragmentShader: `varying vec3 w; uniform float uT; uniform sampler2D uR; uniform float uDay, uWet; uniform vec3 uLow, uEdge; ${AIR} ${NOISE}
     float riv(vec2 p){ vec2 g = (p - vec2(${f.X0}., ${f.Z0}.)) / ${f.S}. ; vec2 i = floor(g), q = g - i; vec2 s = 1. / vec2(${f.NX}., ${f.NZ}.);
       float a = texture2D(uR, (i + .5) * s).r, b = texture2D(uR, (i + vec2(1.5,.5)) * s).r, c = texture2D(uR, (i + vec2(.5,1.5)) * s).r, e = texture2D(uR, (i + 1.5) * s).r; return mix(mix(a,b,q.x), mix(c,e,q.x), q.y); }
-    void main(){ vec2 p = floor(w.xz * 3.) / 3.; float L = distance(cameraPosition, w); float r = riv(w.xz); if (r > 9.) discard;
+    void main(){ vec2 p = w.xz; float L = distance(cameraPosition, w); float r = riv(w.xz); if (r > 9.) discard;
       float n1 = vn(p * .55 + vec2(uT * .55, uT * .35)), n2 = vn(p * 1.3 - vec2(uT * .7, uT * .2)), n = n1 * .6 + n2 * .4;
       vec3 V = normalize(cameraPosition - w); float fr = pow(1. - max(V.y, 0.), 4.);
       vec3 c = mix(vec3(.004,.095,.115), vec3(.014,.27,.27), smoothstep(-13., 1., r) * .7 + n * .3);
       c = mix(c, mix(uLow * .8, uEdge * .8, .2 + .4 * n1), fr * .55);
       float near = 1. - smoothstep(60., 520., L);
-      c += vec3(.75,.95,.95) * step(.755, n) * .34 * (.25 + .75 * near);
+      float rp = vn(p * 3.1 + vec2(uT * .9, -uT * .6)) * .6 + vn(p * 6.3 - vec2(uT * .5, uT * 1.1)) * .4; c *= .90 + .22 * rp * near; c += vec3(.75,.95,.95) * smoothstep(.70, .80, n * .74 + rp * .26 + .03) * .36 * (.25 + .75 * near);
       float foam = smoothstep(-3.6, -.6, r + (n - .5) * 5.); c = mix(c, vec3(.82,.94,.95), foam * .7);
-      float pool = smoothstep(70., 0., distance(w.xz, vec2(585., -1206.))); c = mix(c, vec3(.9,.97,1.), pool * step(.42, n2) * .8); c += vec3(.5,.6,.65) * uWet * step(.93, h2(floor(w.xz * 2.) + floor(uT * 9.))) * near; c *= mix(.10, 1., uDay);
+      float pool = smoothstep(70., 0., distance(w.xz, vec2(585., -1206.))); c = mix(c, vec3(.9,.97,1.), pool * smoothstep(.34, .52, n2) * .8); c += vec3(.5,.6,.65) * uWet * step(.93, h2(floor(w.xz * 2.) + floor(uT * 9.))) * near; c *= mix(.10, 1., uDay);
       gl_FragColor = vec4(atmos(c, w, cameraPosition), 1.); }` });
   const o = new THREE.Mesh(g, m); o.position.set(f.X0 + W / 2, core.WATER, f.Z0 + D / 2); return o;
 }
@@ -78,8 +78,8 @@ const fallMat = () => new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniform
     // far rock is drawn in coarser and coarser steps that would jut through the water, so the fall's depth moves toward the eye with distance
     float d = length(v.xyz); vec4 q = projectionMatrix * vec4(v.xyz * (1. - max(0., d - 50.) * .07 / d), 1.); gl_Position.z = q.z / q.w * gl_Position.w; }`,
   fragmentShader: `varying vec3 w; varying vec2 u; uniform float uT, uDay; ${AIR} ${NOISE}
-  void main(){ float D = distance(w, cameraPosition), x = floor(u.x * 2.6), sp = 13. + h2(vec2(x, 3.)) * 9., y = floor((u.y - uT * sp) * .8);
-    float n = h2(vec2(x, y)), m = vn(vec2(u.x * 1.7, (u.y - uT * 13.) * .12)), s = vn(vec2(u.x * 5.3, (u.y - uT * 17.) * .22));
+  void main(){ float D = distance(w, cameraPosition), sp = 16.;
+    float n = vn(vec2(u.x * 9., (u.y - uT * sp) * .35)), m = vn(vec2(u.x * 1.7, (u.y - uT * 13.) * .12)), s = vn(vec2(u.x * 5.3, (u.y - uT * 17.) * .22));
     float k = clamp(m * .75 + s * .55 + (n - .5) * .45 * (1. - smoothstep(90., 260., D)) - .12, 0., 1.);
     vec3 c = mix(vec3(.045,.20,.27), vec3(.78,.88,.94), smoothstep(.12, .78, k)) * mix(.16, 1., uDay);
     gl_FragColor = vec4(atmos(c, w, cameraPosition), 1.); }` });
@@ -109,17 +109,12 @@ export function glows(pts, size = 5) {
 }
 // Flags are rows of separate small blocks, each one riding the wave
 export function flags(list) { // [x, y, z, length, height]
-  const NX = 20, NY = 7, box = new THREE.BoxGeometry(1, 1, 1), P = box.attributes.position, N = box.attributes.normal, pos = [], nor = [], cen = [], cl = [], ix = [];
-  for (const [X, Y, Z, L, H] of list) for (let i = 0; i < NX; i++) for (let j = 0; j < NY; j++) {
-    const tail = Math.abs(j - 3) > 2 - (i - (NX - 6)) * -.0 && i > NX - 5 && Math.abs(j - 3) < (i - NX + 5) * .8; if (tail) continue;
-    const s = L / NX, h = H / NY, b = pos.length / 3, gold = j === 0 || j === NY - 1 || (i > 4 && i < 10 && Math.abs(Math.abs(i - 7) + Math.abs(j - 3) - 2) < .5);
-    for (let k = 0; k < P.count; k++) { pos.push(X, Y, Z); cen.push(P.getX(k) * s * 1.02 + (i + .5) * s, P.getY(k) * h * 1.02 - (j + .5) * h, P.getZ(k) * h * .5, i / NX); nor.push(N.getX(k), N.getY(k), N.getZ(k)); cl.push(...(gold ? [.86, .55, .10] : [.025, .075, .42])); }
-    for (let k = 0; k < box.index.count; k++) ix.push(b + box.index.getX(k));
-  }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('cen', new THREE.Float32BufferAttribute(cen, 4)); g.setAttribute('cl', new THREE.Float32BufferAttribute(cl, 3)); g.setIndex(ix);
-  const m = new THREE.ShaderMaterial({ uniforms: { uT: clock, ...env }, vertexShader: `attribute vec4 cen; attribute vec3 cl; uniform float uT, uDay; uniform vec3 uLight; varying vec3 c, w; void main(){ float u = cen.w, q = uT * 4.2 - u * 7. + position.x * .7; vec3 p = position + vec3(cen.x * .95, cen.y - u * u * cen.x * .12 + sin(q * .8) * u * cen.x * .06, cen.z + sin(q) * u * cen.x * .20);
-      vec3 n = normalize(normal + vec3(-cos(q) * u * .9, 0., 0.) * abs(normal.z)); c = cl * (.42 + .85 * max(dot(n, uLight), 0.) + .25 * abs(n.z)) * mix(.14, 1., uDay); w = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
-    fragmentShader: `varying vec3 c, w; ${AIR} void main(){ gl_FragColor = vec4(atmos(c, w, cameraPosition), 1.); }` });
+  const NX = 24, NY = 6, pos = [], cen = [], uv = [], ix = [];
+  for (const [X, Y, Z, L, H] of list) { const b = pos.length / 3; for (let i = 0; i <= NX; i++) for (let j = 0; j <= NY; j++) { pos.push(X, Y, Z); cen.push(i / NX * L, -j / NY * H, 0, i / NX); uv.push(i / NX, j / NY); if (i < NX && j < NY) { const a = b + i * (NY + 1) + j; ix.push(a, a + 1, a + NY + 1, a + 1, a + NY + 2, a + NY + 1); } } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('cen', new THREE.Float32BufferAttribute(cen, 4)); g.setIndex(ix);
+  const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uT: clock, ...env }, vertexShader: `attribute vec4 cen; uniform float uT, uDay; uniform vec3 uLight; varying vec3 w; varying vec2 vU; varying float lt; void main(){ float u = cen.w, q = uT * 4.2 - u * 7. + position.x * .7; vec3 p = position + vec3(cen.x * .95, cen.y - u * u * cen.x * .12 + sin(q * .8) * u * cen.x * .06, sin(q + cen.y * .25) * u * cen.x * .20);
+      vec3 n = normalize(vec3(-cos(q + cen.y * .25) * (.25 + u) * .9, 0., 1.)); lt = (.52 + .70 * abs(dot(n, uLight)) + .12 * n.x) * mix(.14, 1., uDay); vU = uv; w = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
+    fragmentShader: `varying vec3 w; varying vec2 vU; varying float lt; ${AIR} void main(){ float y = abs(vU.y - .5), cut = .72 + y * .56; if (vU.x > cut) discard; float edge = min(min(.5 - y, (cut - vU.x) * 1.7), 1.), d = abs(vU.x - .36) * 2.4 + y; float gold = max(1. - smoothstep(.075, .09, edge), max(smoothstep(.20, .215, d) * (1. - smoothstep(.27, .285, d)), 1. - smoothstep(.07, .085, d))); vec3 c = mix(vec3(.025,.075,.42), vec3(.86,.55,.10), gold); gl_FragColor = vec4(atmos(c * lt, w, cameraPosition), 1.); }` });
   const o = new THREE.Mesh(g, m); o.frustumCulled = false; return o;
 }
 export const FINAL = { uniforms: { tDiffuse: { value: null }, uS: { value: new THREE.Vector3() }, uA: { value: .86 }, uCool: { value: 0 }, uUnder: { value: 0 }, uTime: { value: 0 }, tDepth: { value: null }, uAO: { value: 0 }, uP: { value: new THREE.Vector4(1, 1, .3, 9000) } },
