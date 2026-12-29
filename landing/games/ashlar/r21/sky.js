@@ -128,8 +128,8 @@ export const FINAL = { uniforms: { tDiffuse: { value: null }, uS: { value: new T
   void main(){ vec2 uw = u + uUnder * vec2(sin(u.y * 22. + uTime * 2.1), cos(u.x * 18. + uTime * 1.7)) * .0035; vec3 c = texture2D(tDiffuse, uw).rgb;
     if (uS.z > 0.) { vec2 d = (uS.xy - u) / 22.; vec3 r = vec3(0.); vec2 p = u + d * fract(sin(dot(gl_FragCoord.xy, vec2(12.9898,78.233))) * 43758.5); float k = 1.; for (int i = 0; i < 20; i++) { p += d; vec3 s = texture2D(tDiffuse, clamp(p, .002, .998)).rgb; r += max(s - .85, 0.) * k * smoothstep(.24, .08, distance(p, uS.xy)); k *= .93; } c += min(r / 20., vec3(.6)) * vec3(1.,.78,.5) * uS.z * .75; }
     c = mix(c, c * vec3(.42,.95,1.02) + vec3(.0,.03,.04), uUnder); c = aces(c * uA); c = mix(c, vec3(dot(c, vec3(.25,.55,.2))) * vec3(.72,.86,1.18), uCool); c = pow(c, vec3(1. / 2.2));
-    float l = dot(c, vec3(.3,.6,.1)); float gg = max(0., c.g - max(c.r, c.b)); c.r += gg * .30; c.g -= gg * .14; l = dot(c, vec3(.3,.6,.1)); c = mix(vec3(l), c, 1.08); c *= mix(vec3(.93,.97,1.10), vec3(1.07,1.01,.90), smoothstep(.10, .72, l)); c = mix(c, c * c * (3. - 2. * c), .42); c *= vec3(1.02, 1., .985);
-    vec2 q = u - .5; c *= 1. - dot(q, q) * .42; gl_FragColor = vec4(c, 1.); }` };
+    float l = dot(c, vec3(.3,.6,.1)); float gg = max(0., c.g - max(c.r, c.b)); c.r += gg * .17; c.g -= gg * .13; l = dot(c, vec3(.3,.6,.1)); c = mix(vec3(l), c, .99); c *= mix(vec3(.95,.985,1.09), vec3(1.055,1.01,.93), smoothstep(.10, .72, l)); c = mix(c, c * c * (3. - 2. * c), .20); c += vec3(.030,.034,.044) * (1. - uCool) * pow(1. - l, 3.) * smoothstep(.03, .16, l); c *= vec3(1.02, 1., .985);
+    vec2 q = u - .5; c *= 1. - dot(q, q) * .32; gl_FragColor = vec4(c, 1.); }` };
 
 // ---- rain: short falling blocks around the camera ----
 export function rain(n) {
