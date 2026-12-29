@@ -78,14 +78,14 @@ export function church(big) {
 }
 const BARK = mix('#5b3f29', '#4d3422', '#694a32', '#443020');
 export function pine(seed) {
-  const r = rng(seed + 400), h = 34 + (r() * 22 | 0), R = 8 + r() * 4, n = 26, v = new Vox(n, h + 4, n), c = n / 2, L = mix('#2f5a34', '#376a3a', '#274d2e', '#42783f');
+  const r = rng(seed + 400), h = 34 + (r() * 22 | 0), R = 8 + r() * 4, n = 26, v = new Vox(n, h + 4, n), c = n / 2, L = mix('#36523a', '#3e5e40', '#2e4733', '#496a46');
   v.box(c - 1, 0, c - 1, c + 1, h - 4, c + 1, () => BARK(r()));
   for (let y = 6; y < h + 3; y++) { const t = 1 - (y - 6) / (h - 3), rr = R * t * (0.62 + 0.38 * (1 - ((y - 6) % 6) / 6)) + 0.6; for (let z = 0; z < n; z++) for (let x = 0; x < n; x++) { const d = Math.hypot(x + .5 - c, z + .5 - c); if (d < rr && (d > rr - 3 || y > h - 6) && r() < 0.9) v.set(x, y, z, L(r())); } }
   for (let y = 6; y < h - 2; y += 3) { const rr = R * (1 - (y - 6) / (h - 3)) * .8, k = (y / 3 | 0) & 1; for (let i = 1; i < rr; i++) for (const q of [-1, 1]) { const x = k ? c + q * i : c, z = k ? c : c + q * i; if (!v.get(x | 0, y, z | 0)) v.set(x | 0, y, z | 0, BARK(.3)); } } v.box(c - 1, h - 6, c - 1, c + 1, h + 1, c + 1, (x, y, z) => (v.get(x, y, z) ? undefined : L(.2)));
   return tidy({ vox: v, size: .25, origin: [c, 2, c] });
 }
 export function oak(seed, fruit) {
-  const r = rng(seed + 900), n = 34, h = fruit ? 24 : 34, v = new Vox(n, h + 8, n), c = n / 2, L = fruit ? mix('#6f9f36', '#5f8f30', '#80b040') : mix('#5c8f36', '#4c7d30', '#6ca040', '#7cae48');
+  const r = rng(seed + 900), n = 34, h = fruit ? 24 : 34, v = new Vox(n, h + 8, n), c = n / 2, L = fruit ? mix('#6b8a44', '#5e7c3c', '#799a50') : mix('#587a3e', '#4b6b36', '#66894a', '#759854');
   v.box(c - 1.5, 0, c - 1.5, c + 1.5, h * .6, c + 1.5, () => BARK(r()));
   const leaf = (x, y, z, d) => (d < .62 || r() < .12 ? undefined : fruit && r() < .06 ? col('#d8402c') : L(r()));
   v.ball(c, h * .7, c, fruit ? 9 : 11, leaf, .8);
@@ -93,7 +93,7 @@ export function oak(seed, fruit) {
   return tidy({ vox: v, size: .25, origin: [c, 2, c] });
 }
 export function bigTree() { // frames the first view, with the lantern hanging from its branch
-  const r = rng(5), v = new Vox(92, 84, 72), cx = 26, cz = 34, L = mix('#4f8434', '#5f963c', '#41712c', '#70a646');
+  const r = rng(5), v = new Vox(92, 84, 72), cx = 26, cz = 34, L = mix('#527640', '#5f864a', '#456536', '#6d9455');
   for (let y = 0; y < 60; y++) { const R = 6.2 + 5 * Math.exp(-y / 7) - y * .035; for (let z = -12; z < 12; z++) for (let x = -12; x < 12; x++) if (Math.hypot(x + .5, z + .5) < R + Math.sin(Math.atan2(z, x) * 5) * .9) v.set(cx + x, y, cz + z, BARK(r())); }
   const limb = (x, y, z, dx, dy, dz, n, w) => { for (let i = 0; i < n; i++) { v.box(x - w, y - w, z - w, x + w, y + w, z + w, () => BARK(r())); x += dx; y += dy; z += dz; } return [x, y, z]; };
   const leaf = (x, y, z, d) => (d < .55 || r() < .16 ? undefined : L(r()));
@@ -157,10 +157,13 @@ export function sheep(head) {
   v = new Vox(10, 12, 15); for (const x of [2, 6]) for (const z of [2, 11]) v.box(x, 0, z, x + 2, 5, z + 2, F); v.box(1, 4, 1, 9, 10, 14, () => W(r())); v.box(0, 5, 2, 10, 9, 13, () => W(r())); v.box(2, 10, 2, 8, 11, 13, () => W(r()));
   return { vox: v, size: .1, origin: [5, 0, 7.5] };
 }
-export function tuft(k) {
-  const v = new Vox(11, 15, 11), r = rng(90 + k), g = mix('#76994a', '#688a42', '#8aa856', '#5a7a3a'), F = [null, ['#8a5fd0', '#a37be0', '#7348b8'], ['#fbfaf2', '#fbfaf2', '#f3c93c'], ['#e65a6a', '#f07f8a', '#d8405a']][k];
-  for (let i = 0; i < 11; i++) { const x = r() * 11 | 0, z = r() * 11 | 0, h = 3 + r() * 6; const q = g(r()); v.box(x, 0, z, x + 1, h, z + 1, q); }
-  if (F) for (let i = 0; i < 5; i++) { const x = 1 + r() * 9 | 0, z = 1 + r() * 9 | 0, h = 6 + (r() * 4 | 0); v.box(x, 0, z, x + 1, h, z + 1, g(.2)); if (k === 1) for (let q = 0; q < 3; q++) v.box(x, h - 1 + q * 2, z, x + 1, h + 1 + q * 2, z + 1, col(F[q])); else { v.box(x - 1, h, z, x + 2, h + 1, z + 1, col(F[0])); v.box(x, h, z - 1, x + 1, h + 1, z + 2, col(F[1])); v.set(x, h, z, col(F[2])); v.set(x, h + 1, z, col(F[2])); } }
+export function tuft(k) { // 0 grass, 1 lavender, 2 daisies, 3 poppies, 4 dry stalks, 5 buttercups and pinks, 6 clover
+  const v = new Vox(11, 15, 11), r = rng(90 + k), dry = k === 4, low = k === 6, base = dry ? mix('#6f7a42', '#667240') : mix('#54733a', '#4c6936', '#5c7c3e'), tip = dry ? mix('#a09a5c', '#aca364', '#949356', '#8c9654') : mix('#7f9f55', '#8fab60', '#769650', '#98ae66');
+  const blade = (x, z, h) => { const a = base(r()), b = tip(r()), m = tip(r() * .3), lean = r() < .4 && h > 5 ? (r() < .5 ? 1 : -1) : 0; for (let y = 0; y < h; y++) v.set(x + (y > h * .7 ? lean : 0), y, z, y < h * .35 ? a : y < h * .7 ? m : b); if (dry && h > 7) v.box(x + lean, h, z, x + lean + 1, h + 2, z + 1, col(r() < .5 ? '#bfae70' : '#ab9a5c')); };
+  if (low) { for (let i = 0; i < 15; i++) { const x = 1 + r() * 9 | 0, z = 1 + r() * 9 | 0, h = 1 + (r() * 3 | 0), c = col(r() < .5 ? '#5f8a48' : '#6f9a52'); v.set(x, h - 1, z, base(r())); v.box(x - 1, h, z, x + 2, h + 1, z + 1, c); v.box(x, h, z - 1, x + 1, h + 1, z + 2, c); if (i % 6 === 0) v.set(x, h + 1, z, col('#e9dfe6')); } return { vox: v, size: .065, origin: [5.5, 1, 5.5] }; }
+  for (let i = 0; i < (dry ? 13 : 13); i++) blade(1 + r() * 9 | 0, 1 + r() * 9 | 0, (dry ? 3 : 3) + (r() * (dry ? 7 : 6) | 0));
+  const F = [null, ['#8a6fc4', '#a38ad6', '#7558ae'], ['#fbfaf2', '#fbfaf2', '#f0c63e'], ['#dc5f62', '#e67e80', '#c9454e'], null, ['#efc93f', '#efc93f', '#d9a52c']][k];
+  if (F) for (let i = 0; i < 5; i++) { const x = 1 + r() * 9 | 0, z = 1 + r() * 9 | 0, h = 6 + (r() * 4 | 0), P = k === 5 && i > 2 ? ['#dd9ec0', '#e8b4d0', '#c47aa2'] : F; v.box(x, 0, z, x + 1, h, z + 1, base(r())); if (k === 1) for (let q = 0; q < 3; q++) v.box(x, h - 1 + q * 2, z, x + 1, h + 1 + q * 2, z + 1, col(P[q])); else { v.box(x - 1, h, z, x + 2, h + 1, z + 1, col(P[0])); v.box(x, h, z - 1, x + 1, h + 1, z + 2, col(P[1])); v.set(x, h, z, col(P[2])); v.set(x, h + 1, z, col(P[2])); } }
   return { vox: v, size: .065, origin: [5.5, 1, 5.5] };
 }
 
@@ -260,15 +263,18 @@ export function wheel() {
 const S = .05, SKIN = mix('#e0a982', '#d79d76'), BOOT = mix('#4a3324', '#3e2a1e');
 const part = (x, y, z, org, f) => { const v = new Vox(x, y, z); f(v); return mesh(v, S, org); };
 export function humanParts(o) {
-  const r = rng(o.seed ?? 1), C = mix(...o.coat), T = mix(...o.trim), P = mix(...o.pants), H = mix(...o.hair), c = () => C(r()), t = () => T(r()), p = () => P(r()), h = () => H(r()), s = () => (o.skin ? col(o.skin) : SKIN(r()));
+  const r = rng(o.seed ?? 1), C = mix(...o.coat), T = mix(...o.trim), P = mix(...o.pants), H = mix(...o.hair), c = () => C(r()), t = () => T(r()), p = () => P(r()), h = () => H(r()), s = () => (o.skin ? col(o.skin) : SKIN(r())), BT = o.boot ? mix(...o.boot) : BOOT, SH = o.shirt && mix(...o.shirt), LK = o.locks && mix(...o.locks), TP = o.locks && mix(...(o.tips || o.locks)), lock = (y, x = 0) => (y + Math.sin(x * 2.1) * .16 > .42 ? LK(r()) : TP(r()));
   const g = {};
-  g.torso = part(11, 13, 7, [5.5, 0, 3.5], v => { v.box(0, 0, 0, 11, 13, 7, c); v.box(5, 0, 6, 6, 13, 7, t); v.box(0, 0, 0, 11, 2, 7, () => BOOT(r())); v.box(4, 0, 6, 7, 2, 7, GOLD); v.box(1, 12, 1, 10, 13, 6, t); });
-  g.skirt = part(12, 7, 3, [6, 7, 1.5], v => { v.box(0, 0, 0, 12, 7, 3, c); v.box(0, 0, 0, 12, 1, 3, t); });
+  g.torso = part(11, 13, 8, [5.5, 0, 3.5], v => { v.box(0, 0, 0, 11, 13, 7, c); if (LK) for (const x of [0, 9]) v.box(x, 4 + (x ? 1 : 0), 7, x + 2, 13, 8, (a, y) => lock((y - 4) / 9, a));
+    if (o.knit) { v.box(0, 0, 0, 11, 2, 7, (x, y, z) => ((x + z) % 2 ? t() : c())); v.box(1, 12, 1, 10, 13, 6, t); v.box(4, 12, 6, 7, 13, 7, t); return; } // a jumper: ribbed hem and collar, no belt
+    if (SH) { v.box(3, 0, 6, 8, 13, 7, () => SH(r())); v.box(4, 11, 6, 7, 13, 7, s); v.box(3, 11, 6, 4, 13, 7, () => SH(r())); v.box(7, 11, 6, 8, 13, 7, () => SH(r())); v.box(2, 0, 6, 3, 13, 7, t); v.box(8, 0, 6, 9, 13, 7, t); v.box(1, 12, 1, 10, 13, 6, t); return; } /* a coat worn open */ v.box(5, 0, 6, 6, 13, 7, t); v.box(0, 0, 0, 11, 2, 7, () => BOOT(r())); v.box(4, 0, 6, 7, 2, 7, GOLD); v.box(1, 12, 1, 10, 13, 6, t); });
+  g.skirt = part(12, 7, 3, [6, 7, 1.5], v => { if (o.knit) { v.box(1, 5, 0, 11, 7, 3, p); return; } v.box(0, 0, 0, 12, 7, 3, c); v.box(0, 0, 0, 12, 1, 3, t); });
   g.head = part(11, 11, 11, [5.5, 0, 5.5], v => { v.box(1, 0, 1, 10, 9, 10, s); v.box(0, 5, 0, 11, 11, 9, h); v.box(0, 2, 0, 11, 6, 4, h); v.box(0, 8, 0, 11, 11, 11, (x) => (r() < .8 ? H(r()) : undefined)); v.box(1, 0, 9, 10, 8, 10, s); for (const x of [3, 7]) { v.box(x, 4, 9, x + 1, 6, 10, col('#3a2a22')); v.set(x, 6, 9, H(.1)); } v.set(5, 3, 10, SKIN(.9)); v.box(4, 1, 9, 7, 2, 10, col('#b86a55')); });
-  g.armU = part(4, 7, 5, [2, 6, 2.5], v => { v.box(0, 0, 0, 4, 7, 5, c); v.box(0, 6, 0, 4, 7, 5, t); });
-  g.armL = part(4, 7, 4, [2, 7, 2], v => { v.box(0, 2, 0, 4, 7, 4, o.sleeve ? () => col(o.sleeve) : c); v.box(0, 3, 0, 4, 4, 4, t); v.box(0, 0, 0, 4, 2, 4, s); });
+  g.armU = part(4, 7, 5, [2, 6, 2.5], v => { v.box(0, 0, 0, 4, 7, 5, c); if (!o.knit) v.box(0, 6, 0, 4, 7, 5, t); });
+  g.armL = part(4, 7, 4, [2, 7, 2], v => { v.box(0, 2, 0, 4, 7, 4, o.sleeve ? () => col(o.sleeve) : c); v.box(0, o.knit ? 2 : 3, 0, 4, o.knit ? 3 : 4, 4, t); v.box(0, 0, 0, 4, 2, 4, s); });
   g.legU = part(5, 8, 5, [2.5, 8, 2.5], v => v.box(0, 0, 0, 5, 8, 5, p));
-  g.legL = part(5, 9, 7, [2.5, 9, 2.5], v => { v.box(0, 5, 0, 5, 9, 5, p); v.box(0, 0, 0, 5, 6, 5, () => BOOT(r())); v.box(0, 5, 0, 5, 6, 5, () => col('#6b4a33')); v.box(0, 0, 0, 5, 2, 7, () => BOOT(r())); });
+  g.legL = part(5, 9, 7, [2.5, 9, 2.5], v => { const k = o.boot ? 3 : 6; v.box(0, k - 1, 0, 5, 9, 5, p); v.box(0, 0, 0, 5, k, 5, () => BT(r())); if (!o.boot) v.box(0, 5, 0, 5, 6, 5, () => col('#6b4a33')); v.box(0, 0, 0, 5, 2, 7, () => BT(r())); if (o.boot) v.box(0, 0, 0, 5, 1, 7, () => col(o.sole || '#3a2a20')); });
+  if (LK && !o.pack) g.pack = part(11, 12, 3, [5.5, 6, 2], v => { for (let x = 0; x < 11; x++) for (let y = Math.round(1.5 + Math.sin(x * 1.9) * 1.3); y < 12; y++) for (let z = 0; z < 3; z++) if (!((x === 0 || x === 10) && z === 0) && (z || Math.sin(y * .9 + x * .5) > -.5)) v.set(x, y, z, lock(y / 12, x)); }); // long hair down the back, loose enough to swing
   if (o.pack) g.pack = part(13, 16, 8, [6.5, 8, 8], v => { const L = mix('#6d4a2f', '#5e3f28', '#7a5536'); v.box(1, 0, 2, 12, 12, 8, () => L(r())); v.box(2, 1, 0, 11, 6, 2, () => L(r())); v.box(1, 9, 1, 12, 12, 2, () => L(r())); for (const x of [3, 9]) v.box(x, 1, 0, x + 1, 12, 2, col('#3b281b')); v.set(6, 6, 0, GOLD); v.set(6, 5, 0, GOLD); if (o.bedroll) { v.box(0, 12, 2, 13, 16, 7, (x, y) => (x === 3 || x === 9 ? col('#6b4a33') : (x === 0 || x === 12) && y > 12 && y < 15 ? col('#a8895f') : mix('#e0cfa8', '#d3c096')(r()))); } });
   return g;
 }

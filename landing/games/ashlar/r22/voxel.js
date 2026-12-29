@@ -94,7 +94,7 @@ export function mesh(vx, size, origin = [vx.nx / 2, 0, vx.nz / 2], tile = null, 
           if (nv + 4 > cap * 4) grow();
           const c = PAL[m & 65535];
           for (let q = 0; q < 4; q++) {
-            r[ax] = s + (dir > 0 ? 1 : 0); r[u] = i + CU[q] * w; r[v] = j + CV[q] * h; const e = nv + q, k = q === 0 ? a0 : q === 1 ? a1 : q === 2 ? a2 : a3, f = c[3] < 200 ? 1 : 1 - k * 0.17;
+            r[ax] = s + (dir > 0 ? 1 : 0); r[u] = i + CU[q] * w; r[v] = j + CV[q] * h; const e = nv + q, k = q === 0 ? a0 : q === 1 ? a1 : q === 2 ? a2 : a3, f = c[3] < 200 ? 1 : 1 - k * 0.2;
             pos[e * 3] = (r[0] - origin[0]) * size; pos[e * 3 + 1] = (r[1] - origin[1]) * size; pos[e * 3 + 2] = (r[2] - origin[2]) * size;
             nor[e * 4 + ax] = 127 * dir; cl[e * 4] = c[0] * f; cl[e * 4 + 1] = c[1] * f; cl[e * 4 + 2] = c[2] * f; cl[e * 4 + 3] = c[3];
           }
@@ -152,6 +152,9 @@ export function blockMaterial({ grain = 0.25, world = false, sway = 0, flap = fa
         vec4 cobble(vec2 p, float j){ vec2 i = floor(p), f = p - i, c = vec2(0.), id = c; float a = 9., b = 9.;
           for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(float(x), float(y)), d = g + .5 + (vec2(ch(i + g), ch(i + g + 17.3)) - .5) * j - f; float q = dot(d, d); if (q < a) { b = a; a = q; c = d; id = i + g; } else if (q < b) b = q; }
           return vec4(c, sqrt(b) - sqrt(a), ch(id + 3.7)); }
+        // street setts: rounded stones in wandering rows
+        vec4 sett(vec2 p){ p += vec2(cn(p * .7 + 9.), cn(p * .7 + 31.)) * .30; float row = floor(p.y), x = p.x * .70 + ch(vec2(row, 3.)) * 7.; vec2 id = vec2(floor(x), row), f = vec2((fract(x) - .5) / .70, fract(p.y) - .5), hf = vec2(.5 / .70, .5) - vec2(ch(id + 5.1), ch(id + 8.3)) * .07 - .20, k = abs(f) - hf; float sd = length(max(k, 0.)) + min(max(k.x, k.y), 0.) - .20; return vec4(-f * vec2(.7, 1.), max(-sd, 0.) * 1.15, ch(id + 3.7)); }
+        float pud = 0.;
         varying vec3 vLP; varying vec3 vLN; ${fade ? 'varying float vF;' : uF ? 'uniform float uF;' : ''}
         float bh(vec3 p){ p = fract(p * vec3(.1031, .1130, .0973)); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }`)
       .replace('#include <color_fragment>', `
@@ -165,29 +168,31 @@ export function blockMaterial({ grain = 0.25, world = false, sway = 0, flap = fa
           vec3 f = abs(fract(q) - .5) * (1.0 - step(.5, n)); float e = max(f.x, max(f.y, f.z));
           vec2 p2 = vec2(dot(vLP, vLN.yzx), dot(vLP, vLN.zxy)), P2 = p2 / ${CB.toFixed(3)}; float ps = length(fwidth(P2)), top = step(.5, vLN.y);
           float hi = max(vColor.r, max(vColor.g, vColor.b)), lo = min(vColor.r, min(vColor.g, vColor.b));
-          float st = ${worn ? '(1. - smoothstep(.15, .20, (hi - lo) / max(hi, .01))) * (1. - smoothstep(.74, .82, hi)) * smoothstep(.10, .20, hi) * (1. - lit)' : '0.'}, fs = 1. - smoothstep(.22, .85, ps);
+          float st = ${worn ? '(1. - smoothstep(.15, .20, (hi - lo) / max(hi, .01) + max(0., vColor.b - vColor.r) * 1.2)) * (1. - smoothstep(.74, .82, hi)) * smoothstep(.10, .20, hi) * (1. - lit)' : '0.'}, fs = 1. - smoothstep(.22, .85, ps);
           float leaf = step(max(vColor.r, vColor.b) * 1.06, vColor.g) * (1. - lit), ln = mix(1., ${world ? '.22' : '.5'}, leaf);
-          float v = 1.0 + (bh(c) - .5) * .30 * f1 + (big - .5) * .18 * f2 - smoothstep(.42, .5, e) * .24 * f1 * ln + smoothstep(.26, .36, e) * (1. - smoothstep(.36, .43, e)) * .13 * f1 * ln;
-          { vec2 t = fract(vec2(dot(q, vLN.yzx), dot(q, vLN.zxy))) - .5; vec2 k = smoothstep(.26, .5, abs(t)) * sign(t); bmp = (k * .55 * ln + (vec2(bh(c + 1.7), bh(c + 5.3)) - .5) * .30) * f1 * (1. - lit) * ${worn ? '1.' : '.45'}; }
-          if (st * fs > .01) { vec4 k = cobble(P2, mix(.45, .85, top)); float bev = 1. - smoothstep(.05, .34, k.z), crack = 1. - smoothstep(.02, .13, k.z), w = st * fs;
-            bmp = mix(bmp, -normalize(k.xy + 1e-4) * bev * .72 + (vec2(k.w, fract(k.w * 7.3)) - .5) * .34, w);
-            float s = (.84 + k.w * .36) * (1. + (cn(P2 * 5.) - .5) * .16) * (1. - crack * .58) * (1. + (1. - smoothstep(.10, .24, abs(k.z - .20))) * .10);
-            v = mix(v, s * (1. + (big - .5) * .10), w); diffuseColor.rgb *= mix(vec3(1.), mix(vec3(.90,.97,1.12), vec3(1.13,1.0,.84), smoothstep(.45, .95, fract(k.w * 3.7))), w * .8);
+          float v = 1.0 + (bh(c) - .5) * .26 * f1 + (big - .5) * .16 * f2 - smoothstep(.43, .5, e) * .07 * f1 * ln;
+          { vec2 t = fract(vec2(dot(q, vLN.yzx), dot(q, vLN.zxy))) - .5; vec2 k = smoothstep(.26, .5, abs(t)) * sign(t); bmp = (k * .10 * ln + (vec2(bh(c + 1.7), bh(c + 5.3)) - .5) * .20) * f1 * (1. - lit) * ${worn ? '1.' : '.45'}; }
+          if (st * fs > .01) { vec4 k = top > .5 ? sett(P2 * 1.12) : cobble(P2, .45); float bev = 1. - smoothstep(.05, .30, k.z), crack = 1. - smoothstep(.02, .13, k.z), w = st * fs;
+            bmp = mix(bmp, -normalize(k.xy + 1e-4) * bev * .55 + (vec2(k.w, fract(k.w * 7.3)) - .5) * .26 + (vec2(cn(P2 * 6.), cn(P2 * 6. + 40.)) - .5) * .35, w);
+            float s = (.84 + k.w * .36) * (1. + (cn(P2 * 5.) - .5) * .16) * (1. - crack * .46) * (.93 + .14 * bh(floor(q)));
+            v = mix(v, s * (1. + (big - .5) * .10), w); diffuseColor.rgb *= mix(vec3(1.), mix(vec3(.95,.985,1.04), vec3(1.07,1.0,.91), smoothstep(.35, .95, fract(k.w * 3.7))), w * .8);
             ${moss && worn ? `
             #ifdef USE_FOG
-            { vec3 W = vFW; float m = cn(W.xz * .55 + W.y * .31) * .6 + cn(W.zx * 1.9 + W.y) * .4, g = smoothstep(${(.66 - .05 * moss).toFixed(2)}, .80, m + crack * .16 + top * .10 - (1. - top) * .05) * ${Math.min(1, moss).toFixed(2)}; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.105,.165,.030) * (.7 + .7 * cn(P2 * 7.)), g * w * (1. - uIn)); }
+            { vec3 W = vFW; float m = cn(W.xz * .55 + W.y * .31) * .6 + cn(W.zx * 1.9 + W.y) * .4, g = smoothstep(${(.66 - .05 * moss).toFixed(2)}, .80, m + crack * mix(.16, .34, top) - mix(.05, .16, top)) * ${Math.min(1, moss).toFixed(2)}; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.085,.120,.030) * (.7 + .7 * cn(P2 * 7.)), g * w * (1. - uIn));
+              ${world ? 'if (top > .5) { float pn = cn(W.xz * .33 + 3.) * .62 + cn(W.xz * 1.15) * .38; float mud = smoothstep(.62, .75, pn) * w * (1. - uIn); pud = smoothstep(.715 - uWet * .16, .732 - uWet * .14, pn - k.z * .035) * w * (1. - uIn); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.66,.60,.53), mud); diffuseColor.rgb *= 1. - pud * .55; bmp *= 1. - pud * .94; }' : ''} }
             #endif
             ` : ''} }
+          diffuseColor.rgb *= 1. - top * st * (1. - uIn) * ${world ? '0.' : '.30'};
           diffuseColor.rgb *= mix(mix(1.0, v, ${soft.toFixed(2)}), 1.0, lit);
           warm = lit * step(vColor.b * 1.7, vColor.r) * (1. - uIn); dayl = 1. - smoothstep(.6, 1.15, uLamp); diffuseColor.rgb *= 1. - warm * uDead * .82;
           pane = (1. - warm * .75 * smoothstep(.34, .44, e) * f1) * (1. + warm * (big - .5) * .7 * f2) * (1. + warm * (bh(c + 3.) - .5) * .4 * f1);
-          diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.16,.15,.15), diffuseColor.rgb, .30), warm * dayl) * pane;
+          diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.045,.05,.055), diffuseColor.rgb, .13), warm * dayl) * pane;
           ${foot ? `{ float y = vLP.y; float g = (1. - smoothstep(0., ${foot.toFixed(2)}, y + (bh(c) - .5) * .5)) * (1. - lit); diffuseColor.rgb *= mix(vec3(1.), vec3(.58,.62,.50), g * step(-.2, y)); }` : ''} }
         #ifdef USE_FOG
         { vec2 w = vFW.xz * .0042 + vec2(uT * .022, uT * .009); float s = smoothstep(.50, .70, cn(w) * .7 + cn(w * 2.3 + 5.) * .3); diffuseColor.rgb *= mix(vec3(1.), vec3(.60,.66,.80), s * (1. - lit) * (1. - uNight) * (1. - uIn)); diffuseColor.rgb *= 1. - uWet * (1. - uIn) * .30 * (1. - lit) * (.5 + .5 * abs(vLN.y)); } // cloud shadows crossing the valley
         #endif`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n        normal = normalize(normal + vTU * bmp.x + vTV * bmp.y);')
-      .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += pow(clamp(vColor.rgb, 0., 1.), vec3(2.2)) * lit * ${glow.toFixed(2)} * (.55 + .45 * uLamp) * mix(1., .26, warm * dayl) * (1. - warm * uDead * .97) * pane;`);
+      .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += pow(clamp(vColor.rgb, 0., 1.), vec3(2.2)) * lit * ${glow.toFixed(2)} * (.55 + .45 * uLamp) * mix(1., .07, warm * dayl) * (1. - warm * uDead * .97) * pane;${world ? '\n#ifdef USE_FOG\nif (pud > .01) { vec3 V = normalize(cameraPosition - vFW); float fr = pow(1. - clamp(V.y, 0., 1.), 2.6); totalEmissiveRadiance += mix(uMist, uAir, .40 + .5 * V.y) * pud * (.04 + .52 * fr) * (1. - .45 * uWet) * (.92 + .16 * cn(vFW.xz * 2.2 + uT * .15)); }\n#endif' : ''}`);
   };
   m.customProgramCacheKey = () => [grain, world, sway, flap, glow, soft, fade, grow, !!uF, foot, worn, moss, CB].join();
   return m;

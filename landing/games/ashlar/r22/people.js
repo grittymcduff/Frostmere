@@ -1,6 +1,8 @@
 // Jointed bodies. Every limb hangs from the one before it, so a step travels from hip to knee to foot.
 import * as THREE from 'three';
 import { face } from './faces.js';
+import { clothes } from './town.js';
+import { mesh } from './voxel.js';
 import { humanParts, dogParts, BODY as S, DOG as U } from './models.js';
 const J = (p, x, y, z) => { const o = new THREE.Object3D(); o.position.set(x, y, z); p.add(o); return o; };
 export function skeleton() {
@@ -23,7 +25,7 @@ export function pose(b, ph, k, t, seed = 0) {
 }
 const mat4 = (g, m) => { const o = new THREE.Mesh(g, m); o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; return o; };
 export function traveller(look, scale, mat) {
-  const g = humanParts(look), b = skeleton(); for (const [j, p] of SLOTS) if (p !== 'head' || !look.face) b[j].add(mat4(g[p], mat)); const fc = look.face ? face(look.face, look.faceMat || mat) : null; if (fc) b.neck.add(fc); if (g.pack) b.pack.add(mat4(g.pack, mat));
+  const g = look.face ? clothes(look, mesh) : humanParts(look), b = skeleton(); for (const [j, p] of SLOTS) if (p !== 'head' || !look.face) b[j].add(mat4(g[p], mat)); const fc = look.face ? face(look.face, look.faceMat || mat) : null; if (fc) b.neck.add(fc); if (g.pack) b.pack.add(mat4(g.pack, mat));
   b.root.scale.setScalar(scale); b.root.rotation.order = 'YXZ';
   return { b, face: fc, root: b.root, scale, ph: Math.random() * 6, k: 0, yaw: Math.PI, pos: new THREE.Vector3(), vy: 0, packV: 0, packA: 0, lastY: 0, bend: 0, bd: 0, swim: 0, sw: 0, ride: 0, swing: 0, shoot: 0, fish: 0,
     update(dt, speed, t, air) {

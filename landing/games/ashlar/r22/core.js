@@ -171,8 +171,8 @@ export function makeCore() {
   };
 
   // --- ground colours (sRGB) ---
-  const G = [[108, 126, 56], [94, 114, 50], [128, 138, 64], [80, 100, 48]], R = [[122, 122, 124], [104, 106, 110], [138, 136, 134], [92, 94, 98]];
-  const C = [[142, 136, 124], [122, 119, 112], [158, 150, 134], [108, 106, 102]], D = [[122, 96, 66], [108, 84, 58]], W = [[236, 242, 250], [222, 232, 246]];
+  const G = [[102, 121, 62], [93, 114, 57], [113, 127, 68], [84, 105, 55], [114, 125, 66], [82, 106, 56]], R = [[122, 122, 124], [104, 106, 110], [138, 136, 134], [92, 94, 98]];
+  const C = [[126, 121, 112], [121, 117, 109], [131, 125, 115], [116, 112, 106]], D = [[122, 96, 66], [108, 84, 58]], W = [[236, 242, 250], [222, 232, 246]];
   const CROPS = [[206, 172, 74], [92, 150, 52], [168, 186, 70], [128, 104, 66], [150, 116, 168]];
   const colour = (x, z, h, slope, cell) => {
     const s = max(cell, 0.25), v = hash(floor(x / s), floor(z / s)), n = noise(x * 0.03, z * 0.03);
@@ -199,6 +199,7 @@ export function makeCore() {
     if (rd < 7 && h < 40 && z < -300 && noise(x * 0.23 + 7, z * 0.23) > 0.60 + rd * 0.035 && v < 0.8) return v < 0.16 ? C[3] : D[v < 0.5 ? 0 : 1];
     if (rv < 0.9 + v || (rv < 6 && v < 0.8 && noise(x * 0.27 + 9, z * 0.27) > 0.54 + rv * 0.03)) return R[(v * 40 % 4) | 0];
     if (h > 210) return v < ss(210, 330, h) ? R[(v * 53 % 4) | 0] : G[3];
+    { const dr = noise(x * 0.045 + 40, z * 0.045), f = noise(x * 0.31 + 11, z * 0.31); if (dr < 0.44 && f > 0.50 && v < 0.55) return f > 0.70 && v < 0.24 ? D[v < 0.12 ? 0 : 1] : G[4]; if (dr > 0.56 && f < 0.40 && v < 0.7) return G[5]; } // dry patches with earth showing, and clover in the damp ones
     return G[n > 0.62 ? (v < 0.6 ? 2 : 0) : n < 0.36 ? (v < 0.6 ? 3 : 1) : v < 0.5 ? 0 : v < 0.8 ? 1 : 2];
   };
 
@@ -235,7 +236,7 @@ export function makeCore() {
         }
         const wall = (nh, edge, nx, nz, x0, z0, x1, z1) => {
           const bot = min(nh, edge ? h - 5 : h); if (bot >= h) return;
-          room(); const drop = (h - nh) * ch, grassy = c === G[0] || c === G[1] || c === G[2] || c === G[3];
+          room(); const drop = (h - nh) * ch, grassy = G.includes(c);
           const v = hash(floor(x / cell) + nx * 3, floor(z / cell) + 9), sc = drop > 1.6 && c !== W[0] ? ((grassy && v < 0.3) || (h * ch < 170 && noise(x * 0.055 + 3, z * 0.055 + h * ch * 0.03) > 0.63 && v < 0.6) ? G[v < 0.3 ? 3 : 1] : R[(v * 53 % 4) | 0]) : grassy ? (drop < 0.6 ? (v < 0.1 ? D[0] : c) : v < 0.4 ? D[0] : G[3]) : c;
           const low = grassy && drop < 0.6, yb = max(1, bot + 1 - lo), kt = m * (low ? 0.94 : 0.98), kb = m * (low ? 0.80 : 0.66);
           vert(x0, yb, z0, nx, 0, nz, sc, kb); vert(x1, yb, z1, nx, 0, nz, sc, kb); vert(x1, y, z1, nx, 0, nz, sc, kt); vert(x0, y, z0, nx, 0, nz, sc, kt);
