@@ -1,4 +1,6 @@
 // Kyle's trail, the night the sound went out, and the long road back down to her.
+import { dress } from './shape.js';
+import { S as SG } from './sights.js';
 import * as THREE from 'three';
 import { shield } from './craft.js';
 import { Vox, col, mix, mesh, blockMaterial } from './voxel.js';
@@ -50,8 +52,8 @@ DEFS.below = () => { const R = new Room('below', 92, 88, { wall: ['#2c2f3d', '#2
 LINKS.push(['below', 'x', [46, 78], 'Climb back up', 'foundations', 'x', [45, 40], 'Climb down to Kyle', 'deep']);
 
 export function bellPost() { const v = new Vox(30, 46, 14), r = rng(66), S = mix('#8b8a86', '#7b7b7c', '#9a9890'), B = mix('#8a7440', '#7d6938', '#97804a'), W = mix('#5e3f28', '#6d4b30'); v.box(0, 0, 0, 30, 3, 14, () => S(r())); v.box(2, 3, 1, 28, 5, 13, () => S(r())); for (const x of [3, 23]) v.box(x, 5, 5, x + 4, 38, 9, () => W(r())); v.box(0, 38, 4, 30, 42, 10, () => W(r())); v.box(3, 42, 3, 27, 44, 11, () => S(r())); v.box(8, 44, 5, 22, 46, 9, () => S(r()));
-  const b = new Vox(16, 18, 16); for (let y = 0; y < 18; y++) { const R = 3.4 + 4.4 * Math.pow(1 - y / 18, 1.9); for (let x = 0; x < 16; x++) for (let z = 0; z < 16; z++) { const d = Math.hypot(x - 7.5, z - 7.5); if (d < R && (d > R - 1.6 || y > 15)) b.set(x, y, z, y === 4 ? col('#41f0e0', .7) : B(r())); } } return { post: { vox: v, size: .1, origin: [15, 0, 7] }, bell: { vox: b, size: .1, origin: [8, 18, 8] } }; }
-const thorn = i => { const v = new Vox(14, 26, 14), r = rng(i * 17 + 3), m = mix('#1d1829', '#262036', '#171421'); for (let k = 0; k < 6; k++) { let x = 7, z = 7; const a = k * 1.05 + r(), h = 9 + r() * 16; for (let y = 0; y < h; y++) { x += Math.sin(a) * .26; z += Math.cos(a) * .26; const w = y < h * .3 ? 2 : 1; v.box(x | 0, y, z | 0, (x | 0) + w, y + 1, (z | 0) + w, w === 1 && y > h - 2 ? col('#7a35ff', .45) : m(r())); } } return { vox: v, size: .12, origin: [7, 0, 7] }; };
+  const b = new Vox(16, 18, 16); for (let y = 0; y < 18; y++) { const R = 3.4 + 4.4 * Math.pow(1 - y / 18, 1.9); for (let x = 0; x < 16; x++) for (let z = 0; z < 16; z++) { const d = Math.hypot(x - 7.5, z - 7.5); if (d < R && (d > R - 1.6 || y > 15)) b.set(x, y, z, y === 4 ? col('#41f0e0', .7) : B(r())); } } return { post: dress({ vox: v, size: .1, origin: [15, 0, 7] }, SG.bellPost), bell: dress({ vox: b, size: .1, origin: [8, 18, 8] }, SG.smallBell) }; }
+const thorn = i => { const v = new Vox(14, 26, 14), r = rng(i * 17 + 3), m = mix('#1d1829', '#262036', '#171421'); for (let k = 0; k < 6; k++) { let x = 7, z = 7; const a = k * 1.05 + r(), h = 9 + r() * 16; for (let y = 0; y < h; y++) { x += Math.sin(a) * .26; z += Math.cos(a) * .26; const w = y < h * .3 ? 2 : 1; v.box(x | 0, y, z | 0, (x | 0) + w, y + 1, (z | 0) + w, w === 1 && y > h - 2 ? col('#7a35ff', .45) : m(r())); } } return dress({ vox: v, size: .12, origin: [7, 0, 7] }, P => SG.thorn(P, i), 17 + i); };
 
 export function createHush(G) {
   const { scene, audio, core, day, cam } = G, F = () => G.adv.f(), S = () => G.story.S, say = (...l) => G.story.say(...l), toast = (a, b) => G.story.toast(a, b), W = G.wild, solo = () => !(G.net()?.on && !G.net().host), H = { d: 0, noise: 0, dodge: 0, dashCd: 0, block: 0, charge: 0, echoT: 0, boss: null, group: [], ck: {}, camps: [], glare: 0 };

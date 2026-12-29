@@ -1,4 +1,7 @@
 // The Makers' halls: five old stone rooms that nobody can finish alone. Each is marked with a big hand, a small hand and a paw.
+import { mark, figure, mossAt } from './murals.js';
+import { dress } from './shape.js';
+import { S as SG } from './sights.js';
 import * as THREE from 'three';
 import { Vox, col, mix, mesh, blockMaterial } from './voxel.js';
 import { rng, GLYPHS } from './models.js';
@@ -12,14 +15,17 @@ export const HANDS = {
   paw: g('000101000 010101010 010000010 000111000 001111100 001111100 001101100'),
 };
 const MAN = g('0011100 0011100 0011100 0001000 0111110 1011101 1011101 1011101 0011100 0010100 0010100 0010100 0110110'), LIFT = g('1000001 1011101 1011101 1011101 0101010 0111110 0011100 0011100 0011100 0010100 0010100 0010100 0110110'), BOY = g('01110 01110 00100 11111 10101 01110 01010 11011'), CRAWL = g('00000110 00000110 01111100 11111010 10100010'), DOG = g('00000110 10000111 11111110 01111100 01010100 01010100');
-const paint = (R, G, x, y, z, c) => G.forEach((r, j) => [...r].forEach((b, i) => { if (b === '1') R.box(x + i, y + G.length - 1 - j, z, 1, 1, 1, c); }));
+// the blocks of a picture stay to bump into; murals.js draws it
+const quiet = (R, f) => { R.q++; f(); R.q--; }, deco = (R, f) => (R.deco ||= []).push(f), NAMED = new Map();
+const paint = (R, G, x, y, z, c) => { quiet(R, () => G.forEach((r, j) => [...r].forEach((b, i) => { if (b === '1') R.box(x + i, y + G.length - 1 - j, z, 1, 1, 1, c); }))); const k = NAMED.get(G), w = G[0].length; deco(R, P => (k ? P.at(x + w / 2, y, z + .08, 0, 0, 0, 1, () => figure(P, k, c)) : P.box(x, y + .15, z, w, .7, .5, 'stone', c, { r: .2 }))); };
 
+for (const [G, k] of [[MAN, 'man'], [LIFT, 'lift'], [BOY, 'boy'], [CRAWL, 'crawl'], [DOG, 'dog']]) NAMED.set(G, k);
 const hall = (id, w, d, h) => { const R = new Room(id, w, d, { wall: DARK, floor: STONE, h }), r = rng(w * 31 + d); R.hall = id; R.pads = []; R.lows = []; R.bits = [];
   const m = mix(...PALE); for (const x of [2, w - 5]) for (let z = 4; z < d - 6; z += 16) { R.v.box(x, 2, z, x + 3, 2 + h, z + 4, () => m(r())); R.v.box(x - 1, h - 1, z - 1, x + 4, 2 + h, z + 5, () => m(r())); }
-  const s = mix(...MOSS); for (let i = 0; i < w * d / 26; i++) { const e = r() < .5, x = e ? (r() < .5 ? 2 + r() * 3 : w - 5 + r() * 3) : 2 + r() * (w - 4), z = e ? 2 + r() * (d - 6) : 2 + r() * 4; for (let k = 0; k < 7; k++) { const X = x + r() * 4 | 0, Z = z + r() * 4 | 0; if (R.v.get(X, 1, Z) && !R.v.get(X, 2, Z)) R.v.set(X, 1, Z, s(r())); } } // moss creeping in from the edges
+  const s = mix(...MOSS); for (let i = 0; i < w * d / 26; i++) { const e = r() < .5, x = e ? (r() < .5 ? 2 + r() * 3 : w - 5 + r() * 3) : 2 + r() * (w - 4), z = e ? 2 + r() * (d - 6) : 2 + r() * 4; for (let k = 0; k < 7; k++) { const X = x + r() * 4 | 0, Z = z + r() * 4 | 0; if (R.v.get(X, 1, Z) && !R.v.get(X, 2, Z)) { quiet(R, () => R.v.set(X, 1, Z, s(r()))); if (k % 3 === 0) deco(R, P => { if (!R.v.get(X, 2, Z)) mossAt(P, X + .5, 0, Z + .5, .9 + (i + k) % 4 * .28, i + k); }); } } } // moss creeping in from the edges
   return R.entry(w >> 1, 1); };
 Room.prototype.pad = function (k, x, z, o = {}) { const G = HANDS[k], n = G[0].length, e = k === 'big' ? 8 : k === 'small' ? 6 : 6, y = o.y || 0, c = col('#2a5a60'), m = mix(...PALE), rim = col('#4a4a51'); this.v.box(x - e, y + 1, z - e, x + e, y + 2, z + e, (a, b, q) => { const u = Math.max(Math.abs(a + .5 - x), Math.abs(q + .5 - z)); return u > e - 1 ? rim : m(this.r()); });
-  G.forEach((r, j) => [...r].forEach((b, i) => { if (b === '1') this.v.set(x - (n >> 1) + i, y + 1, z - (G.length >> 1) + j, c); })); this.pads.push({ ...o, k, x, z, y }); return this; };
+  quiet(this, () => G.forEach((r, j) => [...r].forEach((b, i) => { if (b === '1') this.v.set(x - (n >> 1) + i, y + 1, z - (G.length >> 1) + j, c); }))); deco(this, P => P.at(x + .5 - (n % 2 ? 0 : .5), y + .02, z + .5 - (G.length % 2 ? 0 : .5), -Math.PI / 2, 0, 0, 1, () => mark(P, k, '#2f6a70'))); this.pads.push({ ...o, k, x, z, y }); return this; };
 const across = (R, z, gx, gw, h) => { (R.walls ||= []).push([z + 1, gx + gw / 2]); const m = mix(...DARK); const p = mix(...PALE); void h; R.v.box(2, 2, z, R.w - 2, 11, z + 2, (x, y) => (x >= gx && x < gx + gw ? 0 : y === 10 || x === gx - 1 || x === gx + gw ? p(R.r()) : m(R.r()))); };
 const ends = (R, xs, z, y) => { ['big', 'small', 'paw'].forEach((k, i) => R.pad(k, xs[i], z, { end: 1, y })); };
 
@@ -35,8 +41,8 @@ Object.assign(DEFS, {
   mpaw: () => { const R = hall('mpaw', 58, 62, 16); across(R, 28, 24, 10, 16); R.v.box(45, 2, 28, 50, 11, 30, 0); R.lows.push([45, 27, 50, 31, 'dad', 'brady']); R.bits.push([45, 4, 28, 5, 5, 2]); for (const x of [44, 50]) R.box(x, 0, 27, 1, 5, 4, PALE); R.pad('big', 12, 44, { id: 'a' }).pad('small', 31, 44, { id: 'b' }).pad('paw', 49, 19, { id: 'c' }); ends(R, [11, 25, 37], 11);
     paint(R, DOG, 25, 3, 2, '#e8b440'); paint(R, MAN, 12, 2, 2, PALE[2]); paint(R, BOY, 38, 2, 2, PALE[2]); return R.light(29, 12, 50, 0xffa550, 26).light(47, 8, 36, 0xffc070, 12).light(29, 12, 14, 0x8fe8e0, 26); },
   mhands: () => { const R = hall('mhands', 62, 50, 25), r = rng(77), C = ['#b5653a', '#c98f45', '#a3523c', '#d8c49a', '#8f4a32', '#c9b48e', '#7f8f98'];
-    for (let i = 0, used = []; i < 700 && used.length < 58; i++) { const k = ['big', 'small', 'small', 'big', 'paw'][i % 5], G = HANDS[k], s = r() < .62 ? 0 : r() < .5 ? 1 : 2, L = s ? R.d - 10 : R.w - 6, p = 3 + r() * (L - 12) | 0, y = (k === 'big' ? 6 + r() * 9 : k === 'small' ? 2 + r() * 10 : 1 + r() * 4) | 0, w = G[0].length, h = G.length; if (!s && p + w > 19 && p < 43 && y < 16) continue; if (used.some(q => q[0] === s && p < q[1] + q[3] + 1 && p + w + 1 > q[1] && y < q[2] + q[4] + 1 && y + h + 1 > q[2])) continue; used.push([s, p, y, w, h]); const c = C[r() * C.length | 0];
-      G.forEach((q, j) => [...q].forEach((b, n) => { if (b !== '1') return; const Y = y + h - 1 - j; for (let d = 2; d < 6; d++) { const X = s === 0 ? p + n : s === 1 ? d : R.w - 1 - d, Z = s === 0 ? d : p + n; if (!R.v.get(X, Y + 2, Z)) { const X1 = s === 0 ? X : s === 1 ? X - 1 : X + 1, Z1 = s === 0 ? Z - 1 : Z; if (R.v.get(X1, Y + 2, Z1)) R.v.set(X1, Y + 2, Z1, col(c)); break; } } })); }
+    for (let i = 0, used = []; i < 700 && used.length < 58; i++) { const k = ['big', 'small', 'small', 'big', 'paw'][i % 5], G = HANDS[k], s = r() < .62 ? 0 : r() < .5 ? 1 : 2, L = s ? R.d - 10 : R.w - 6, p = 3 + r() * (L - 12) | 0, y = (k === 'big' ? 6 + r() * 9 : k === 'small' ? 2 + r() * 10 : 1 + r() * 4) | 0, w = G[0].length, h = G.length; if (!s && p + w > 19 && p < 43 && y < 16) continue; if (used.some(q => q[0] === s && p < q[1] + q[3] + 1 && p + w + 1 > q[1] && y < q[2] + q[4] + 1 && y + h + 1 > q[2])) continue; used.push([s, p, y, w, h]); const c = C[r() * C.length | 0], dep = {}, at = {};
+      G.forEach((q, j) => [...q].forEach((b, n) => { if (b !== '1') return; const Y = y + h - 1 - j; for (let d = 2; d < 6; d++) { const X = s === 0 ? p + n : s === 1 ? d : R.w - 1 - d, Z = s === 0 ? d : p + n; if (!R.v.get(X, Y + 2, Z)) { const X1 = s === 0 ? X : s === 1 ? X - 1 : X + 1, Z1 = s === 0 ? Z - 1 : Z; if (R.v.get(X1, Y + 2, Z1)) { quiet(R, () => R.v.set(X1, Y + 2, Z1, col(c))); (at[X - (s ? 0 : p + n)] ||= []).push(1); if (s) dep[X] = (dep[X] || 0) + 1; else dep[Z] = (dep[Z] || 0) + 1; } break; } } })); const D = +Object.entries(dep).sort((a, b) => b[1] - a[1])[0]?.[0]; if (D) deco(R, P => (s === 0 ? P.at(p + w / 2, y + h / 2, D + .06, 0, 0, 0, 1, () => mark(P, k, c)) : P.at(D + (s === 1 ? .06 : .94), y + h / 2, p + w / 2, 0, s === 1 ? Math.PI / 2 : -Math.PI / 2, 0, 1, () => mark(P, k, c)))); }
     ends(R, [18, 33, 46], 13); return R.light(31, 14, 10, 0xffc070, 30).light(12, 10, 30, 0xffa550, 20).light(50, 10, 30, 0xffa550, 20); },
 });
 export const ORDER = ['mstep', 'mweight', 'msmall', 'mpaw', 'mhands'], NAMES = { mstep: 'The Hall of the Step', mweight: 'The Hall of the Weight', msmall: 'The Hall of the Small Door', mpaw: 'The Hall of the Paw', mhands: 'The Hall of Hands' };
@@ -50,7 +56,7 @@ export function makersDoor(last) { // a green mound with a stone face: big hand,
   v.box(22, 0, 30, 36, 18, 38, 0); v.box(22, 0, 29, 36, 18, 31, col('#17151a')); for (const x of [20, 36]) v.box(x, 0, 33, x + 2, 19, 40, () => P(r())); v.box(20, 18, 33, 38, 21, 40, () => P(r())); for (const [i, z] of [[0, 43], [1, 41]]) v.box(20, i, 36, 38, i + 1, z, () => P(r()));
   const put = (k, x, y, z) => HANDS[k].forEach((q, j) => [...q].forEach((b, i) => { if (b === '1') v.set(x + i, y + HANDS[k].length - 1 - j, z, col(last ? '#ffd27a' : CYAN, 1)); })); put('big', 11, 11, 37); put('small', 39, 6, 37); put('paw', 25, 21, 37);
   if (last) for (const x of LAMPX) { v.box(x - 1, 23, 37, x + 4, 28, 39, () => P(r())); v.box(x, 24, 38, x + 3, 27, 39, 0); v.box(x, 24, 37, x + 3, 27, 38, col('#17171b')); } // four sockets, one for each of the other halls
-  return { vox: v, size: .15, origin: [W / 2, 1, 26] };
+  return dress({ vox: v, size: .15, origin: [W / 2, 1, 26] }, P => SG.makersDoor(P, last));
 }
 
 export function layHalls(W) { // where they stand: beside the road, on level ground, in the order you meet them
@@ -81,20 +87,21 @@ export function createHalls(G) {
   // the last door: four lamps, and the stone that stays shut until all of them burn
   const last = G.plan.mhands && (() => { const q = G.plan.mhands, g = new THREE.Object3D(); g.position.set(q.x, q.y, q.z); g.rotation.y = q.a; scene.add(g); const at = (m, x, y, z) => { m.position.set((x - 29) * .15, (y - 1) * .15, (z - 26) * .15); g.add(m); return m; };
     const lampV = new Vox(3, 3, 1), slab = new Vox(14, 18, 2), r = rng(5), P = mix(...PALE); lampV.box(0, 0, 0, 3, 3, 1, col('#ffd27a', 1)); slab.box(0, 0, 0, 14, 18, 2, (x, y, z) => (z === 1 && (x === 0 || x === 13 || y === 17 || y % 6 === 0 || (x === 6 && (y / 6 | 0) % 2 === 0) || (x === 3 || x === 10) && (y / 6 | 0) % 2 === 1) ? col('#6f6d68') : P(r())));
+    dress({ vox: lampV, size: .15 }, SG.socketLight); dress({ vox: slab, size: .15 }, SG.hallSlab);
     const mat = blockMaterial({ worn: 0, grain: .1, glow: 3.2 }), lm = mesh(lampV, .15, [0, 0, 0]), lamps = LAMPX.map(x => { const m = at(new THREE.Mesh(lm, mat), x, 24, 38.1); m.visible = false; return m; }), stone = at(new THREE.Mesh(mesh(slab, .15, [0, 0, 0]), blockMaterial({ grain: .16 })), 22, 0, 35); stone.castShadow = stone.receiveShadow = true;
     return () => { ORDER.slice(0, 4).forEach((k, i) => { lamps[i].visible = !!hs()[k]; }); stone.visible = !F().hands && !hs().mhands; }; })();
   const pad = id => cur().R.pads.find(p => p.id === id), end = k => cur().R.pads.find(p => p.end && p.k === k), man = p => ({ big: G.chars().dad, small: G.chars().brady, paw: G.chars().dog })[p.k];
   const on = p => { const o = man(p), [x, z] = cur().W(p.x, p.z); return here(o) && Math.hypot(o.pos.x - x, o.pos.z - z) < (p.k === 'big' ? 1.5 : 1.25) && Math.abs(o.pos.y - 300 - p.y * B) < .8; };
-  const flash = p => { const k = p.k, G1 = HANDS[k], n = G1[0].length, v = new Vox(n, 1, G1.length); G1.forEach((r, j) => [...r].forEach((b, i) => { if (b === '1') v.set(i, 0, j, col(CYAN, 1)); })); return { vox: v, size: B, origin: [n >> 1, 0, G1.length >> 1] }; };
+  const flash = p => { const k = p.k, G1 = HANDS[k], n = G1[0].length, v = new Vox(n, 1, G1.length); G1.forEach((r, j) => [...r].forEach((b, i) => { if (b === '1') v.set(i, 0, j, col(CYAN, 1)); })); return dress({ vox: v, size: B, origin: [n >> 1, 0, G1.length >> 1] }, P => P.at((n >> 1) + .5 - (n % 2 ? 0 : .5), .1, (G1.length >> 1) + .5 - (G1.length % 2 ? 0 : .5), -Math.PI / 2, 0, 0, 1, () => mark(P, k, CYAN, 'glass'))); };
 
   // ---- setting up a hall the first time you step in ----
   const furnish = rm => { const R = rm.R; if (!R.hall) return; const k = R.hall; rm.halls = {}; for (const p of R.pads) { p.lit = rm.add(flash(p), p.x, p.y + .12, p.z); p.lit.visible = false; }
     for (const [x, y, z, w, h, d] of R.bits) { const m = mix(...DARK), r = rng(x), v = new Vox(w, h, d); v.box(0, 0, 0, w, h, d, () => m(r())); rm.add({ vox: v, size: B, origin: [0, 0, 0] }, x, y, z); }
     const gate = (n, ...a) => rm.gate(n, ...a);
     if (k === 'mweight') { gate('a', 18, 51, 10, 1, 9); gate('b', 18, 26, 10, 1, 9); } if (k === 'msmall') gate('c', 21, 30, 16, 1, 9); if (k === 'mpaw') { gate('c', 24, 29, 10, 1, 9); for (const [n, z] of [['g1', 30], ['g2', 27]]) gate(n, 45, z, 5, 1, 4); for (const z of [27, 30]) R.v.box(45, 2, z, 50, 6, z + 1, 0); }
-    if (k === 'mstep') { const v = new Vox(6, 10, 1), T = col('#7a5638'), rp = col('#c9b48e'); for (let y = 0; y < 10; y++) { v.set(0, y, 0, rp); v.set(5, y, 0, rp); if (y % 2 === 0) v.box(1, y, 0, 5, y + 1, 1, T); } rm.halls.ladder = rm.add({ vox: v, size: B, origin: [0, 0, 0] }, 9, 0, 20.1); }
-    if (k === 'msmall') { rm.halls.dial = [37, 45, 53].map(x => GLYPHS.map(q => { const v = new Vox(7, 7, 2); v.box(0, 0, 0, 7, 7, 1, col('#6e6f73')); q.forEach((r, j) => [...r].forEach((b, i) => { if (b === '1') v.set(i, 6 - j, 1, col('#ffce70', .3)); })); return rm.add({ vox: v, size: B, origin: [0, 0, 0] }, x - 3, 5, 22); })); }
-    if (k === 'mhands') { const v = new Vox(34, 13, 1), c = col('#ffd27a', 1); for (const [n, x, y] of [['big', 0, 2], ['small', 14, 1], ['paw', 24, 0]]) HANDS[n].forEach((r, j) => [...r].forEach((b, i) => { if (b === '1') v.set(x + i, y + HANDS[n].length - 1 - j, 0, c); })); rm.halls.prints = rm.add({ vox: v, size: B, origin: [0, 0, 0] }, 15, 3, 2); }
+    if (k === 'mstep') { const v = new Vox(6, 10, 1), T = col('#7a5638'), rp = col('#c9b48e'); for (let y = 0; y < 10; y++) { v.set(0, y, 0, rp); v.set(5, y, 0, rp); if (y % 2 === 0) v.box(1, y, 0, 5, y + 1, 1, T); } rm.halls.ladder = rm.add(dress({ vox: v, size: B, origin: [0, 0, 0] }, SG.ladder), 9, 0, 20.1); }
+    if (k === 'msmall') { rm.halls.dial = [37, 45, 53].map(x => GLYPHS.map((q, g) => { const v = new Vox(7, 7, 2); v.box(0, 0, 0, 7, 7, 1, col('#6e6f73')); q.forEach((r, j) => [...r].forEach((b, i) => { if (b === '1') v.set(i, 6 - j, 1, col('#ffce70', .3)); })); return rm.add(dress({ vox: v, size: B, origin: [0, 0, 0] }, SG.dial(g)), x - 3, 5, 22); })); }
+    if (k === 'mhands') { const v = new Vox(34, 13, 1), c = col('#ffd27a', 1); for (const [n, x, y] of [['big', 0, 2], ['small', 14, 1], ['paw', 24, 0]]) HANDS[n].forEach((r, j) => [...r].forEach((b, i) => { if (b === '1') v.set(x + i, y + HANDS[n].length - 1 - j, 0, c); })); rm.halls.prints = rm.add(dress({ vox: v, size: B, origin: [0, 0, 0] }, P => { for (const [n, x, y] of [['big', 5.5, 7.5], ['small', 18, 5], ['paw', 28.5, 3.5]]) P.at(x, y, .3, 0, 0, 0, 1, () => mark(P, n, '#ffd27a', 'glass')); }), 15, 3, 2); }
     const u = open(k); for (const n in rm.gates) if (u) { rm.gates[n].set(true); rm.gates[n].up = 1; } };
   const fresh = () => { H.left = null; H.dogAt = null; H.hop = null; tm = 0; const { dad } = G.chars(); dad.bend = 0; }; let was = null;
 

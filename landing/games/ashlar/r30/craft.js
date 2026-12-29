@@ -204,6 +204,7 @@ export function dressRoom(R, B) { const P = new Pile(R.w * 31 + R.d, B); R.busy 
   P.m.makeScale(B, B, B).setPosition(-R.w / 2 * B, 0, -R.d / 2 * B); for (const [k, a] of R.art) if (ART[k]) ART[k](P, R, ...a); for (const q of R.bits3) thing(P, R, ...q);
   // timber frame, standing proud of the plaster
   if (R.o.half) { const { w, d, h } = R, y0 = 5, H = h - y0; const free = (s, p) => !R.art.some(([k, a]) => (k === 'window' || k === 'door' || k === 'hearth') && (k === 'hearth' ? s === 'n' && p > a[0] - 2 && p < a[0] + (a[2] || 12) + 1 : a[0] === s && p > a[1] - (k === 'door' ? 5 : 2) && p < a[1] + (k === 'door' ? 5 : (a[2] || 6) + 2))); for (const [s, L] of [['n', w], ['w', d], ['e', d]]) { for (let p = 9; p < L - 4; p += 9) if (free(s, p)) facing(P, R, s, s === 'w' ? p + .5 : p, () => P.box(-.5, y0, -.1, 1, H, .45, 'wood', W2, { r: .1 })); facing(P, R, s, s === 'w' ? d - 2 : 2, () => { P.box(0, y0 - .55, -.1, L - 4, .8, .55, 'wood', W2, { r: .12 }); P.box(0, h - 1, -.1, L - 4, 1, .6, 'wood', W2, { r: .12 }); }); } for (const x of [2, w - 3]) P.box(x, 0, 2, 1, h, 1, 'wood', W2, { r: .14 }); }
+  for (const f of R.deco || []) f(P);
   g0.add(P.done()); return g0; }
 
 // the family's cabin: two beds, the hearth, the table and the shelf that waits for what they bring home

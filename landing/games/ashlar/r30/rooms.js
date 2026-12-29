@@ -1,5 +1,6 @@
 // Interiors. Each room is a cutaway set: three full walls and a low one towards the camera.
 // Sizes are in blocks of 25 cm; x runs left to right, z towards the camera.
+import { sign } from './murals.js';
 import * as THREE from 'three';
 import { Vox, col, mix, palOf } from './voxel.js';
 import { ART, shell, dressRoom } from './craft.js';
@@ -47,8 +48,8 @@ export class Room {
   sconce(side, p) { if (side === 'n') { this.box(p, 7, 2, 1, 1, 1, IRON); this.box(p, 8, 2, 1, 2, 1, CANDLE); } else { const x = side === 'w' ? 2 : this.w - 3; this.box(x, 7, p, 1, 1, 1, IRON); this.box(x, 8, p, 1, 2, 1, CANDLE); } return this; }
   pillar(x, z, h = this.h, c = PALE, s = 4) { this.box(x, 0, z, s, h, s, c); this.box(x - 1, 0, z - 1, s + 2, 1, s + 2, c); this.box(x - 1, h - 1, z - 1, s + 2, 1, s + 2, c); return this; }
   banner(side, p, c = '#2440a0') { const C = col(c); if (side === 'n') this.v.box(p, 6, 2, p + 6, 14, 3, (x, y) => { const e = Math.abs(x - p - 2.5), q = e + Math.abs(y - 10) * .7; return y < 7 && e < 1 ? undefined : e > 2 || y === 13 || (q > 1.4 && q < 2.6) ? GOLD : C; }); return this; }
-  glyph(g, x, y, z = 2, c = CY) { GLYPHS[g].forEach((row, j) => [...row].forEach((b, i) => { if (b === '1') this.box(x + i, y + 6 - j, z, 1, 1, 1, c); })); return this; }
-  plate(g, x, z) { this.v.box(x, 1, z, x + 9, 2, z + 9, STONE.map(c => col(c))[1]); GLYPHS[g].forEach((row, j) => [...row].forEach((b, i) => { if (b === '1') this.v.set(x + 1 + i, 1, z + 1 + j, CY); })); return this; }
+  glyph(g, x, y, z = 2, c = CY) { this.q++; GLYPHS[g].forEach((row, j) => [...row].forEach((b, i) => { if (b === '1') this.box(x + i, y + 6 - j, z, 1, 1, 1, c); })); this.q--; (this.deco ||= []).push(P => P.at(x + 3.5, y + 3.5, z + .15, 0, 0, 0, 1, () => sign(P, g, new THREE.Color(hexOf(typeof c === 'number' ? c : col(c)))))); return this; }
+  plate(g, x, z) { this.v.box(x, 1, z, x + 9, 2, z + 9, STONE.map(c => col(c))[1]); this.q++; GLYPHS[g].forEach((row, j) => [...row].forEach((b, i) => { if (b === '1') this.v.set(x + 1 + i, 1, z + 1 + j, CY); })); this.q--; (this.deco ||= []).push(P => P.at(x + 4.5, .03, z + 4.5, -Math.PI / 2, 0, 0, 1, () => sign(P, g, new THREE.Color(hexOf(CY))))); return this; }
   rough(seed = 1) { const m = mix(...ROCK); for (let i = 0; i < (this.w + this.d) / 2.2; i++) { const s = (this.r() * 3) | 0, R = 2 + this.r() * 3.4, x = s === 0 ? 1 : s === 1 ? this.w - 2 : this.r() * this.w, z = s === 2 ? 1 : this.r() * (this.d - 6); this.v.ball(x, 2 + this.r() * this.h * .8, z, R, (a, b, c) => (b < 2 ? undefined : m(this.r()))); } return this; }
   crystal(x, z, h = 5, c = '#6fe0ff') { const C = col(c, .8), D = col(c, .45); for (const [a, b, k] of [[0, 0, 1], [2, 1, .6], [-1, 2, .5]]) for (let y = 0; y < h * k; y++) this.box(x + a, y, z + b, y > h * k - 2 ? 1 : 2, 1, y > h * k - 2 ? 1 : 2, y % 2 ? C : D); return this; }
 }
