@@ -1,9 +1,9 @@
 // Bellwater's houses, stalls and street goods: half-size blocks, real timber frames, worn plaster, slates and leaded glass.
-import { Vox, col, mix } from './voxel.js';
+import { Vox, col, mix as mixc } from './voxel.js';
 export const rng = s => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const H = (a, b, c = 0) => { let h = (a * 374761393 + b * 668265263 + c * 1274126177) | 0; h = Math.imul(h ^ (h >>> 13), 1103515245); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const N2 = (x, y, s) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), w = g * g * (3 - 2 * g); return (H(i, j, s) * (1 - u) + H(i + 1, j, s) * u) * (1 - w) + (H(i, j + 1, s) * (1 - u) + H(i + 1, j + 1, s) * u) * w; };
-const pick = (list, v) => list[Math.max(0, Math.min(list.length - 1, (v * list.length) | 0))], C = (...h) => h.map(q => col(q));
+const pick = (list, v) => list[Math.max(0, Math.min(list.length - 1, (v * list.length) | 0))], C = (...h) => { mixc(...h); return h.map(q => col(q)); }, mix = mixc;
 const STONE = C('#77736b', '#837f76', '#8f8a80', '#9a958a'), DARKST = C('#67635d', '#716d66', '#7b766e'), PALEST = C('#a39d90', '#aea899', '#b7b1a2');
 const TIM = C('#6b4f3a', '#755840', '#7f6148', '#674b37'), TIM2 = C('#7d6049', '#886a50', '#937458'), PLANK = C('#7a5a3e', '#6d4f36', '#866446', '#74563b');
 const PLASTER = [C('#c2b08a', '#d2c19b', '#dccca8', '#e4d6b5'), C('#bda980', '#cbb890', '#d6c49d', '#deceaa'), C('#cbbd9c', '#dacdae', '#e4d9bd', '#ebe1c8'), C('#b59f78', '#c4af87', '#cfbb94', '#d8c6a1')];

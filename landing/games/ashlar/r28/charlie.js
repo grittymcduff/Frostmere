@@ -20,7 +20,7 @@ export function createCharlie(G) { // G: dog, lead(), free, hit, ground, natural
     return S; };
   const settle = (dt, m) => { const L = G.lead(), g = G.ground(p.x, p.z, Math.max(p.y, G.room() ? p.y : Math.min(p.y + 1, L.pos.y - 3)), .30); dog.swim = G.afloat(p, .30) ? 1 : 0; p.y = Math.abs(g - p.y) > 6 ? g : p.y + (g - p.y) * Math.min(1, dt * 14); C.sm += (m - C.sm) * Math.min(1, dt * 10); dog.update(dt, C.sm, G.time()); };
   // Trot toward a heading: speed builds and fades, he turns in a curve, and he slides along what he touches.
-  const trot = (dt, head, want) => { dog.yaw = turn(dog.yaw, head, dt * (C.v > 5 ? 7 : 9)); const off = Math.cos(head - dog.yaw); want *= Math.max(0, off) ** 1.5; C.v += Math.max(-24 * dt, Math.min(16 * dt, want - C.v)); if (C.v < .05) C.v = 0; const x0 = p.x, z0 = p.z; let y = p.y;
+  const trot = (dt, head, want, tight) => { dog.yaw = turn(dog.yaw, head, dt * (tight || (C.v > 5 ? 7 : C.v > 1.6 ? 5 : 3.2))); const off = Math.cos(head - dog.yaw); want *= Math.max(0, off) ** 1.5; C.v += Math.max(-24 * dt, Math.min(16 * dt, want - C.v)); if (C.v < .05) C.v = 0; const x0 = p.x, z0 = p.z; let y = p.y;
     if (C.v > 0) { const d = C.v * dt, n = Math.max(1, Math.ceil(d / .25)), a = Math.sin(dog.yaw) * d / n, b = Math.cos(dog.yaw) * d / n, r = clear(p.x, p.z, y, .5) ? .5 : clear(p.x, p.z, y, .3) ? .3 : 0, ok = (x, z) => (r ? clear(x, z, y, r) : G.free(x, z, y));
       for (let i = 0; i < n; i++) { if (ok(p.x + a, p.z + b)) { p.x += a; p.z += b; } else if (ok(p.x + a, p.z)) p.x += a; else if (ok(p.x, p.z + b)) p.z += b; else break; y = Math.max(y, G.ground(p.x, p.z, y)); }
       const m = Math.hypot(p.x - x0, p.z - z0); if (m < d * .4) { C.stuck += dt; C.v *= .8; } else C.stuck = Math.max(0, C.stuck - dt * 2); }
@@ -46,10 +46,17 @@ export function createCharlie(G) { // G: dog, lead(), free, hit, ground, natural
   // Leading the way to something he has found. True while he is standing at it.
   C.to = (dt, gl, hall) => { const P = G.lead().pos, far = Math.hypot(p.x - P.x, p.z - P.z); if (C.goal !== gl || C.gx !== gl.x || C.gz !== gl.z) { drop(); C.goal = gl; C.gx = gl.x; C.gz = gl.z; C.force = C.there = C.held = 0; C.tries = 0; } const dx = gl.x - p.x, dz = gl.z - p.z, d = Math.hypot(dx, dz);
     if (d < .9 || C.there) { C.there = d < 1.05; trot(dt, d > .3 ? Math.atan2(dx, dz) : dog.yaw, 0); return true; }
-    if (far > 40) { drop(); return false; } if (!hall && d > 7 && (far > 13 || C.held && far > 8)) { if (!C.held) { C.held = 1; C.bark = G.time() + 2.5; } if (G.time() > C.bark) { C.bark = G.time() + 5; G.bark(); } trot(dt, Math.atan2(P.x - p.x, P.z - p.z), 0); return false; } C.held = 0;
+    if (far > 40) { drop(); return false; } if (!hall && d > 7 && (far > 13 || C.held && far > 8)) { if (!C.held) { C.held = 1; C.bark = G.time() + 2.5; } if (G.time() > C.bark) { C.bark = G.time() + 5; G.bark(); } trot(dt, Math.atan2(P.x - p.x, P.z - p.z), 0, 6); return false; } C.held = 0;
     if (C.force) { const v = Math.min(5, 2 + d * 2) * dt; p.x += dx / d * v; p.z += dz / d * v; dog.yaw = turn(dog.yaw, Math.atan2(dx, dz), dt * 9); settle(dt, v / Math.max(dt, 1e-4)); return false; } // only in the old halls, where a plate must be reached
     if (!C.path && !C.job) C.job = search(gl.x, gl.z, 14000); if (C.job && C.job.run(2.5)) { const j = C.job; C.job = null; C.tries++; if (j.miss > 1 && j.r > .4) C.job = search(gl.x, gl.z, 14000, .3); else { C.path = j.path; C.r = j.r; C.at = 0; C.look = 0; if (j.miss > 1) { if (hall) C.force = 1; else { const e = j.path[j.path.length - 1]; gl.x = C.gx = e[0]; gl.z = C.gz = e[1]; } } } }
     const q = along(); if (!q) { trot(dt, Math.atan2(dx, dz), 0); return false; } if (C.stuck > .7) { drop(); if (C.tries > 4) { if (hall) C.force = 1; else { gl.x = C.gx = p.x; gl.z = C.gz = p.z; } } return false; }
-    trot(dt, Math.atan2(q[0] - p.x, q[1] - p.z), Math.min(8, far < 5 ? 8 : Math.max(3.4, G.speed() * (1.25 - (far - 5) * .07)), 1.5 + d * 2)); return false; };
+    trot(dt, Math.atan2(q[0] - p.x, q[1] - p.z), Math.min(G.top || 8, far < 5 ? 8 : Math.max(3.4, G.speed() * (1.25 - (far - 5) * .07)), 1.5 + d * 2)); return false; };
+  // an unhurried walk: he leans into the turn and never spins on the spot
+  C.amble = (dt, head, v) => { const e = Math.atan2(Math.sin(head - dog.yaw), Math.cos(head - dog.yaw)); C.tr = (C.tr || 0) + (Math.max(-1, Math.min(1, e * 1.6)) - (C.tr || 0)) * Math.min(1, dt * 4); trot(dt, dog.yaw + (v ? C.tr : 0) * .5, Math.abs(e) > 1.2 ? Math.min(v, .5) : v, v ? .45 + 1.5 * Math.abs(C.tr) : .01); };
+  C.still = () => { C.v = 0; C.sm = 0; drop(); C.goal = null; };
+  // keeping you company in the old places: he lets you go ahead, then walks over
+  C.near = dt => { const P = G.lead().pos, gap = Math.hypot(P.x - p.x, P.z - p.z); C.goal = null; C.up = C.up ? gap > 2.1 : gap > 4.2; if (!C.up) { drop(); C.amble(dt, dog.yaw, 0); return; } if (gap > 22) { put(behind()); return; }
+    if (C.job && C.job.run(1.6)) { const j = C.job; C.job = null; C.path = j.path; C.r = j.r; C.at = 0; C.look = 0; C.end = [P.x, P.z]; } if (!C.job && (!C.path || Math.hypot(C.end[0] - P.x, C.end[1] - P.z) > 3)) C.job = search(P.x, P.z, 1400, .3);
+    const q = along(); if (q) trot(dt, Math.atan2(q[0] - p.x, q[1] - p.z), Math.min(3.1, .9 + gap * .4)); else trot(dt, dog.yaw, 0); if (C.stuck > .8) drop(); };
   C.clear = clear; C.search = search; C.line = line; return C;
 }

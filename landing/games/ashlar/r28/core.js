@@ -19,7 +19,7 @@ export function makeCore() {
   const fbm = (x, z, o) => { let s = 0, a = 0.5, n = 0; for (let i = 0; i < o; i++) { s += a * noise(x, z); n += a; a *= 0.5; x = x * 2.03 + 17.1; z = z * 2.03 - 9.7; } return s / n; };
   const ridge = (x, z, o) => { let s = 0, a = 0.5, n = 0, p = 1; for (let i = 0; i < o; i++) { let v = 1 - abs(2 * noise(x, z) - 1); v *= v; s += a * v * p; p = clamp(v * 1.6, 0, 1); n += a; a *= 0.5; x = x * 2.07 + 31.3; z = z * 2.07 + 11.9; } return s / n; };
 
-  const WATER = 6, FLOOR = 12, TOP = 150;
+  const UP = 0.25, WATER = 6, FLOOR = 12, TOP = 150;
   const CASTLE = { x: 600, z: -1438 }, RUINS = { x: -560, z: -1180 };
 
   // Roads: [halfWidth, [x, z, y?], ...]. The first is the journey.
@@ -86,20 +86,20 @@ export function makeCore() {
     // the hill the road climbs
     const wob = (fbm(z * 0.018, x * 0.01 + 9, 3) - 0.5) * 90, hx = ss(-190, -22, x + wob) * (1 - ss(208, 275, x - abs(wob) * 0.4));
     const hill = clamp((-1100 - z) / 290, 0, 1) * hx * (z < -1440 ? 1 - ss(1440, 1560, -z) : 1);
-    if (hill > 0) { const rough = (fbm(x * 0.03, z * 0.03, 4) - 0.5) * 44 * min(1, hill * 3) + (hash(floor(x / 4), floor(z / 4)) - 0.5) * 5 * hill; h = max(h, lerp(h, TOP, hill) + (z < -1390 ? min(rough, 6) : rough)); }
+    if (hill > 0) { const rough = (fbm(x * 0.03, z * 0.03, 4) - 0.5) * 44 * min(1, hill * 3) + (noise(x / 5, z / 5) - 0.5) * 6 * hill; h = max(h, lerp(h, TOP, hill) + (z < -1390 ? min(rough, 6) : rough)); }
     // the castle crag
     const cx = abs(x - CASTLE.x) / 226, cz = abs(z - CASTLE.z) / 208;
     const cd = Math.pow(cx ** 4 + cz ** 4, 0.25) + (fbm(x * 0.022, z * 0.022, 3) - 0.5) * 0.12;
     if (cd < 1.75) {
       const k = 1 - ss(0.95, 1.24, cd);
-      const col = hash(floor(x / 5), floor(z / 5)) * 0.6 + hash(floor(x / 13), floor(z / 13) + 40) * 0.8 - 0.2, skirt = (1 - ss(1.02, 1.6, cd)) * 46;
+      const col = noise(x / 6, z / 6) * 0.6 + noise(x / 15, z / 15 + 40) * 0.8 - 0.2, skirt = (1 - ss(1.02, 1.6, cd)) * 46;
       let lift = lerp(h + skirt * (0.4 + col), TOP - 0.2, k) + (k > 0.02 && k < 0.98 ? (col - 0.5) * 46 * sin(k * PI) : 0);
-      if (k > 0.015 && k < 0.985) { const st = 15, o = hash(floor(x / 17), floor(z / 17) + 7) * st, u = (lift + o) / st, f = u - floor(u); lift = lerp(lift, (floor(u) + ss(0.52, 0.94, f)) * st - o, 0.92 * min(1, (0.985 - k) * 12)); } // ledges for moss, pines and falling water
+      if (k > 0.015 && k < 0.985) { const st = 15, o = noise(x / 24, z / 24 + 7) * st * 1.4, u = (lift + o) / st, f = u - floor(u); lift = lerp(lift, (floor(u) + ss(0.52, 0.94, f)) * st - o, 0.92 * min(1, (0.985 - k) * 12)); } // ledges for moss, pines and falling water
       h = max(h, min(lift, TOP));
     }
     // the ruin hill
     const rd = hypot(x - RUINS.x, (z - RUINS.z) * 1.15) / 250 + (noise(x * 0.018, z * 0.018) - 0.5) * 0.22;
-    if (rd < 1) { const k = 1 - ss(0.3, 0.86, rd); h = max(h, lerp(h, 118, k) + (hash(floor(x / 6), floor(z / 6)) - 0.5) * 12 * sin(k * PI)); }
+    if (rd < 1) { const k = 1 - ss(0.3, 0.86, rd); h = max(h, lerp(h, 118, k) + (noise(x / 8, z / 8) - 0.5) * 14 * sin(k * PI)); }
     return h;
   };
 
@@ -154,8 +154,8 @@ export function makeCore() {
     const rd = roadD(x, z);
     if (rd < 13) h = lerp(field(fRoadY, x, z, h), h, ss(0.4, 13, rd));
     const rv = rivD(x, z);
-    const m = mark(x, z); if (m.f < 1.6) h = lerp(h, m.fy - .02, 1 - ss(.2, 1.6, m.f)); if (m.w < 3 && m.k !== 4) h = lerp(h, m.y - .02, (1 - ss(.7, 3, m.w)) * (m.k === 5 ? 1 : ss(-.1, 1.4, rd)));
-    if (rv < 14) { const n = (hash(floor(x / 1.5), floor(z / 1.5)) - 0.5) * 2.4; const c = ss(-5, 1.5, rv + n); h = lerp(1.5, max(h, 8.4), c); }
+    const m = mark(x, z); if (m.f < 1.6) h = lerp(h, m.fy - UP, 1 - ss(.2, 1.6, m.f)); if (m.w < 3 && m.k !== 4) h = lerp(h, m.y - UP, (1 - ss(.7, 3, m.w)) * (m.k === 5 ? 1 : ss(-.1, 1.4, rd)));
+    if (rv < 14) { const n = (noise(x / 2.2, z / 2.2) - 0.5) * 2.8; const c = ss(-5, 1.5, rv + n); h = lerp(1.5, max(h, 8.4), c); }
     if (m.c < 0.9) h = lerp(min(h, 1.5), h, ss(0, 0.9, m.c));
     return h;
   };
@@ -193,7 +193,7 @@ export function makeCore() {
     if (dt < 0.35 + v * 0.5) return D[v < 0.5 ? 0 : 1];
     const snow = 330 + (n - 0.5) * 150 + slope * 45;
     if (h > snow) return slope > 1.9 ? R[v < 0.5 ? 0 : 1] : W[v < 0.7 ? 0 : 1];
-    if (slope > 1.15 + (v - 0.5) * 0.5) return h < 240 && noise(x * 0.075, z * 0.075) + (hash(floor(x / 2), floor(z / 2)) - 0.5) * 0.5 > 0.52 ? G[v < 0.6 ? 3 : 1] : R[(v * 53 % 4) | 0];
+    if (slope > 1.05 + (noise(x * 0.4, z * 0.4) - 0.5) * 0.7) return h < 240 && noise(x * 0.075, z * 0.075) * 0.6 + noise(x * 0.33 + 5, z * 0.33) * 0.4 > 0.60 ? G[3] : R[(noise(x * 0.12 + 8, z * 0.12) * 3.99) | 0];
     const c = crop(x, z);
     if (c) { const row = floor(z / max(1, cell)) & 1; return c === 4 ? D[row] : row ? CROPS[c - 1] : G[1]; }
     if (rd < 7 && h < 40 && z < -300 && noise(x * 0.23 + 7, z * 0.23) > 0.60 + rd * 0.035 && v < 0.8) return v < 0.16 ? C[3] : D[v < 0.5 ? 0 : 1];
@@ -203,53 +203,22 @@ export function makeCore() {
     return G[n > 0.62 ? (v < 0.6 ? 2 : 0) : n < 0.36 ? (v < 0.6 ? 3 : 1) : v < 0.5 ? 0 : v < 0.8 ? 1 : 2];
   };
 
-  // --- one square of blocky ground ---
+  // --- one square of ground: a smooth sheet with a skirt that hides the seam to coarser neighbours ---
   const chunk = (ox, oz, cell, N) => {
-    const M = N + 2, ch = min(cell, 6), H = new Int32Array(M * M), F = new Float32Array(M * M);
-    for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const h = height(ox + (i - 0.5) * cell, oz + (j - 0.5) * cell); F[j * M + i] = h; H[j * M + i] = floor(h / ch + 0.001); }
-    let lo = 1e9; for (const h of H) lo = min(lo, h); lo -= 8;
-    let cap = 4096, nv = 0, ni = 0;
-    let pos = new Int16Array(cap * 4 * 4), nor = new Int8Array(cap * 4 * 4), col = new Uint8Array(cap * 4 * 4);
-    const grow = () => { cap *= 2; const g = a => { const b = new a.constructor(a.length * 2); b.set(a); return b; }; pos = g(pos); nor = g(nor); col = g(col); };
-    const vert = (x, y, z, nx, ny, nz, c, k) => { const o = nv * 4; pos[o] = x; pos[o + 1] = y; pos[o + 2] = z; nor[o] = nx * 127; nor[o + 1] = ny * 127; nor[o + 2] = nz * 127; col[o] = min(255, c[0] * k); col[o + 1] = min(255, c[1] * k); col[o + 2] = min(255, c[2] * k); col[o + 3] = 255; nv++; };
-    const room = () => { if ((nv + 8) >= cap * 4) grow(); };
-    const macro = (i, j) => {
-      if (cell < 2) return 1;
-      const k = j * M + i, gx = (F[k + 1] - F[k - 1]) / (2 * cell), gz = (F[k + M] - F[k - M]) / (2 * cell), l = 1 / sqrt(gx * gx + gz * gz + 1);
-      const d = (gx * 0.8 + 0.5 - gz * 0.12) * l; return lerp(1, 0.7 + 0.55 * clamp(d, 0, 1), min(1, cell / 8));
-    };
-    for (let j = 1; j <= N; j++) {
-      let run = null;
-      const flush = () => { if (!run) return; room(); const { a, b, h, c, k } = run; vert(a, h, j - 1, 0, 1, 0, c, k); vert(a, h, j, 0, 1, 0, c, k); vert(b, h, j, 0, 1, 0, c, k); vert(b, h, j - 1, 0, 1, 0, c, k); run = null; };
-      for (let i = 1; i <= N; i++) {
-        const k = j * M + i, h = H[k], x = ox + (i - 0.5) * cell, z = oz + (j - 0.5) * cell;
-        const e = H[k + 1], w = H[k - 1], s = H[k + M], n = H[k - M];
-        const slope = max(abs(F[k + 1] - F[k - 1]), abs(F[k + M] - F[k - M])) / (2 * cell);
-        const c = colour(x, z, F[k], slope, cell), m = macro(i, j) * (cell > 2 ? 1 : contact(x, z)), y = h + 1 - lo;
-        const oc = (p, q, r) => 1 - 0.13 * ((p > h) + (q > h) + (r > h && !(p > h && q > h) ? 1 : 0) + (p > h && q > h ? 1 : 0));
-        const a00 = oc(w, n, H[k - M - 1]), a01 = oc(w, s, H[k + M - 1]), a11 = oc(e, s, H[k + M + 1]), a10 = oc(e, n, H[k - M + 1]);
-        if (a00 + a01 + a10 + a11 > 3.99) {
-          if (run && run.h === y && run.c === c && abs(run.k - m) < 0.02) run.b = i; else { flush(); run = { a: i - 1, b: i, h: y, c, k: m }; }
-        } else {
-          flush(); room();
-          vert(i - 1, y, j - 1, 0, 1, 0, c, a00 * m); vert(i - 1, y, j, 0, 1, 0, c, a01 * m); vert(i, y, j, 0, 1, 0, c, a11 * m); vert(i, y, j - 1, 0, 1, 0, c, a10 * m);
-        }
-        const wall = (nh, edge, nx, nz, x0, z0, x1, z1) => {
-          const bot = min(nh, edge ? h - 5 : h); if (bot >= h) return;
-          room(); const drop = (h - nh) * ch, grassy = G.includes(c);
-          const v = hash(floor(x / cell) + nx * 3, floor(z / cell) + 9), sc = drop > 1.6 && c !== W[0] ? ((grassy && v < 0.3) || (h * ch < 170 && noise(x * 0.055 + 3, z * 0.055 + h * ch * 0.03) > 0.63 && v < 0.6) ? G[v < 0.3 ? 3 : 1] : R[(v * 53 % 4) | 0]) : grassy ? (drop < 0.6 ? (v < 0.1 ? D[0] : c) : v < 0.4 ? D[0] : G[3]) : c;
-          const low = grassy && drop < 0.6, yb = max(1, bot + 1 - lo), kt = m * (low ? 0.94 : 0.98), kb = m * (low ? 0.80 : 0.66);
-          vert(x0, yb, z0, nx, 0, nz, sc, kb); vert(x1, yb, z1, nx, 0, nz, sc, kb); vert(x1, y, z1, nx, 0, nz, sc, kt); vert(x0, y, z0, nx, 0, nz, sc, kt);
-        };
-        wall(e, i === N, 1, 0, i, j, i, j - 1); wall(w, i === 1, -1, 0, i - 1, j - 1, i - 1, j);
-        wall(s, j === N, 0, 1, i - 1, j, i, j); wall(n, j === 1, 0, -1, i, j - 1, i - 1, j - 1);
-      }
-      flush();
+    const M = N + 5, F = new Float32Array(M * M), K = new Float32Array(M * M * 3);
+    for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) F[j * M + i] = height(ox + (i - 2) * cell, oz + (j - 2) * cell);
+    for (let j = 1; j < M - 1; j++) for (let i = 1; i < M - 1; i++) { const k = j * M + i, x = ox + (i - 2) * cell, z = oz + (j - 2) * cell, gx = (F[k + 1] - F[k - 1]) / (2 * cell), gz = (F[k + M] - F[k - M]) / (2 * cell), c = colour(x + .01, z + .01, F[k], max(abs(gx), abs(gz)), cell); let m = 1; if (cell >= 2) { const l = 1 / sqrt(gx * gx + gz * gz + 1); m = lerp(1, 0.7 + 0.55 * clamp((gx * 0.8 + 0.5 - gz * 0.12) * l, 0, 1), min(1, cell / 8)); } else m = contact(x, z); K[k * 3] = c[0] * m; K[k * 3 + 1] = c[1] * m; K[k * 3 + 2] = c[2] * m; }
+    const n = N + 3, V = n * n, pos = new Float32Array(V * 3), nor = new Int8Array(V * 4), col = new Uint8Array(V * 4); let lo = 1e9; for (const h of F) lo = min(lo, h); lo = floor(lo) - 8; const drop = 1 + min(12, cell * .6) / cell;
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const I = clamp(i, 1, N + 1), J = clamp(j, 1, N + 1), k = (J + 1) * M + I + 1, v = j * n + i, edge = i !== I || j !== J;
+      pos[v * 3] = I - 1; pos[v * 3 + 1] = (F[k] + UP - lo) / cell - (edge ? drop : 0); pos[v * 3 + 2] = J - 1;
+      const nx = F[k - 1] - F[k + 1], nz = F[k - M] - F[k + M], ny = 2 * cell, l = 127 / hypot(nx, ny, nz); nor[v * 4] = nx * l; nor[v * 4 + 1] = ny * l; nor[v * 4 + 2] = nz * l;
+      for (let c = 0; c < 3; c++) { const q = k * 3 + c, m = M * 3; col[v * 4 + c] = min(255, (K[q] * 4 + (K[q - 3] + K[q + 3] + K[q - m] + K[q + m]) * 2 + K[q - m - 3] + K[q - m + 3] + K[q + m - 3] + K[q + m + 3]) / 16); } col[v * 4 + 3] = 255;
     }
-    const idx = new Uint32Array(nv / 4 * 6);
-    for (let q = 0; q < nv; q += 4) { idx[ni++] = q; idx[ni++] = q + 1; idx[ni++] = q + 2; idx[ni++] = q; idx[ni++] = q + 2; idx[ni++] = q + 3; }
-    return { pos: pos.slice(0, nv * 4), nor: nor.slice(0, nv * 4), col: col.slice(0, nv * 4), idx, y: lo * ch, ch };
+    const idx = new Uint16Array((n - 1) * (n - 1) * 6); let e = 0;
+    for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) { const a = j * n + i, b = a + 1, c = a + n, d = c + 1; if (abs(pos[a * 3 + 1] - pos[d * 3 + 1]) < abs(pos[b * 3 + 1] - pos[c * 3 + 1])) { idx[e++] = a; idx[e++] = c; idx[e++] = d; idx[e++] = a; idx[e++] = d; idx[e++] = b; } else { idx[e++] = a; idx[e++] = c; idx[e++] = b; idx[e++] = b; idx[e++] = c; idx[e++] = d; } }
+    return { pos, nor, col, idx, y: lo, ch: cell };
   };
 
-  return { stamp, mark, height, natural, roadD, rivD, crop, noise, fbm, hash, ss, clamp, lerp, chunk, paths, PLAZAS, WATER, FLOOR, TOP, CASTLE, RUINS, CABIN, fields: { fRiv, fRoad, S, X0, Z0, NX, NZ } };
+  return { UP, stamp, mark, height, natural, roadD, rivD, crop, noise, fbm, hash, ss, clamp, lerp, chunk, paths, PLAZAS, WATER, FLOOR, TOP, CASTLE, RUINS, CABIN, fields: { fRiv, fRoad, S, X0, Z0, NX, NZ } };
 }

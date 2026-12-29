@@ -6,7 +6,7 @@ import { blockMaterial } from './voxel.js';
 export class Ground {
   constructor(scene, Q) {
     this.scene = scene; this.N = Q.cells; this.split = Q.split; this.cell = Q.cell; this.mat = blockMaterial({ grain: Q.cell > .3 ? .25 : .2, world: true, moss: .5, cob: .23 }); this.tiles = new Map(); this.busy = 0; this.queue = []; this.came = []; this.made = 0; this.px = 1e9;
-    const src = `const core=(${makeCore.toString()})();onmessage=e=>{if(e.data.stamp){core.stamp(e.data.stamp);return}const [k,x,z,c,n]=e.data;const m=core.chunk(x,z,c,n);let a=1e9,b=-1e9;for(let i=1;i<m.pos.length;i+=4){const y=m.pos[i];if(y<a)a=y;if(y>b)b=y}m.lo=a;m.hi=b;postMessage([k,m],[m.pos.buffer,m.nor.buffer,m.col.buffer,m.idx.buffer])}`;
+    const src = `const core=(${makeCore.toString()})();onmessage=e=>{if(e.data.stamp){core.stamp(e.data.stamp);return}const [k,x,z,c,n]=e.data;const m=core.chunk(x,z,c,n);let a=1e9,b=-1e9;for(let i=1;i<m.pos.length;i+=3){const y=m.pos[i];if(y<a)a=y;if(y>b)b=y}m.lo=a;m.hi=b;postMessage([k,m],[m.pos.buffer,m.nor.buffer,m.col.buffer,m.idx.buffer])}`;
     const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
     this.workers = Array.from({ length: Q.workers }, () => { const w = new Worker(url); w.load = 0; w.onmessage = e => { w.load--; this.came.push(e.data); }; return w; });
     this.root = { x: -4096, z: -6144, s: 8192, k: 'r' };
@@ -14,7 +14,7 @@ export class Ground {
   stamp(list) { for (const w of this.workers) w.postMessage({ stamp: list }); }
   receive([k, m]) {
     const t = this.tiles.get(k); if (!t) return; const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(m.pos, 4)); g.setAttribute('normal', new THREE.BufferAttribute(m.nor, 4, true)); g.setAttribute('color', new THREE.BufferAttribute(m.col, 4, true)); g.setIndex(new THREE.BufferAttribute(m.idx, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(this.N / 2, (m.lo + m.hi) / 2, this.N / 2), Math.hypot(this.N * .75, (m.hi - m.lo) / 2 + 1));
+    g.setAttribute('position', new THREE.BufferAttribute(m.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(m.nor, 4, true)); g.setAttribute('color', new THREE.BufferAttribute(m.col, 4, true)); g.setIndex(new THREE.BufferAttribute(m.idx, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(this.N / 2, (m.lo + m.hi) / 2, this.N / 2), Math.hypot(this.N * .75, (m.hi - m.lo) / 2 + 1));
     const o = new THREE.Mesh(g, this.mat), c = t.s / this.N; o.position.set(t.x, m.y, t.z); o.scale.set(c, m.ch, c); o.receiveShadow = true; o.castShadow = c <= 1; o.visible = false; o.matrixAutoUpdate = false; o.updateMatrix(); this.scene.add(o); t.mesh = o; t.wait = false; this.made++;
   }
   // Only looked over again when you have moved a little or new ground has come in, and new ground is taken in a piece or two a frame.
