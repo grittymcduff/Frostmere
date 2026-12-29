@@ -27,7 +27,7 @@ export function pose(b, ph, k, t, seed = 0) {
 }
 const mat4 = (g, m) => { const o = new THREE.Mesh(g, m); o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; return o; };
 export function traveller(look, scale, mat) {
-  const g = look.face ? body(look, mesh, look.hero ? .0150 : look.fine || .021) : humanParts(look), b = skeleton(look.face ? headOf(look.face) : 0); if (!look.face) g.skirtB = g.skirtF = g.skirt; for (const [j, p] of SLOTS) if (p !== 'head' || !look.face) b[j].add(mat4(g[p], look.face ? look.faceMat || mat : mat)); const fc = look.face ? face(look.face, look.faceMat || mat) : null; if (fc) b.neck.add(fc); if (g.pack) b.pack.add(mat4(g.pack, look.face ? look.faceMat || mat : mat));
+  const g = look.bare ? {} : look.face ? body(look, mesh, look.hero ? .0150 : look.fine || .021) : humanParts(look), b = skeleton(look.face ? headOf(look.face) : 0); if (!look.face) g.skirtB = g.skirtF = g.skirt; if (!look.bare) for (const [j, p] of SLOTS) if (p !== 'head' || !look.face) b[j].add(mat4(g[p], look.face ? look.faceMat || mat : mat)); const fc = look.face && !look.bare ? face(look.face, look.faceMat || mat) : null; if (fc) b.neck.add(fc); if (g.pack) b.pack.add(mat4(g.pack, look.face ? look.faceMat || mat : mat));
   b.root.scale.setScalar(scale); b.root.rotation.order = 'YXZ';
   return { b, face: fc, root: b.root, scale, ph: Math.random() * 6, k: 0, yaw: Math.PI, pos: new THREE.Vector3(), vy: 0, packV: 0, packA: 0, lastY: 0, bend: 0, bd: 0, swim: 0, sw: 0, ride: 0, swing: 0, shoot: 0, fish: 0,
     update(dt, speed, t, air) {

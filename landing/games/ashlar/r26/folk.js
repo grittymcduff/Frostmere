@@ -1,0 +1,63 @@
+// Everybody else in the valley: five sculpted bodies, dressed in each person's own colours.
+// Close by and indoors they are full figures; out in the streets they are drawn together from movement worked out beforehand.
+import * as THREE from 'three';
+import { load, share, dress } from './cast.js';
+const NAMES = ['man', 'wom', 'eld', 'cro', 'kid'], HEAD = { man: .27, wom: .26, eld: .29, cro: .27, kid: .27 };
+const RECOLOR = `#include <map_fragment>
+  { vec3 k = diffuseColor.rgb; float B = smoothstep(.18, .50, (k.b - max(k.r, k.g)) / max(k.b, .004)), G = smoothstep(.18, .50, (k.g - max(k.r, k.b)) / max(k.g, .004)), M = smoothstep(.03, .15, (min(k.r, k.b) - k.g) / max(k.r, .004)), S = smoothstep(.16, .34, k.r) * smoothstep(.14, .30, k.r - k.b) * (1. - M);
+    vec3 q = k; q = mix(q, tS * (k / vec3(.62, .36, .25)) * .92, S * .85); q = mix(q, tA * clamp(k.b / .30, .25, 1.7), B); q = mix(q, tB * clamp(k.g / .24, .25, 1.7), G); q = mix(q, tH * clamp(k.r / .60, .22, 1.8), M); diffuseColor.rgb = q; }`;
+const BONES = `attribute vec4 skinIndex; attribute vec4 skinWeight; attribute float aF; uniform sampler2D poses;
+mat4 fB(float j) { ivec2 p = ivec2(int(j + .5) * 3, int(aF + .5)); vec4 a = texelFetch(poses, p, 0), b = texelFetch(poses, p + ivec2(1, 0), 0), c = texelFetch(poses, p + ivec2(2, 0), 0); return transpose(mat4(a, b, c, vec4(0., 0., 0., 1.))); }
+mat4 fM() { return fB(skinIndex.x) * skinWeight.x + fB(skinIndex.y) * skinWeight.y + fB(skinIndex.z) * skinWeight.z + fB(skinIndex.w) * skinWeight.w; }
+`;
+const paint = (map, airy, c, poses) => { const m = new THREE.MeshLambertMaterial({ map });
+  m.onBeforeCompile = s => { if (poses) { s.uniforms.poses = { value: poses }; s.vertexShader = BONES + 'attribute vec3 cA, cB, cH, cS; varying vec3 tA, tB, tH, tS;\n' + s.vertexShader.replace('#include <beginnormal_vertex>', 'mat4 fm = fM(); vec3 objectNormal = mat3(fm) * normal; tA = cA; tB = cB; tH = cH; tS = cS;').replace('#include <begin_vertex>', 'vec3 transformed = (fm * vec4(position, 1.)).xyz;'); s.fragmentShader = 'varying vec3 tA, tB, tH, tS;\n' + s.fragmentShader; } else { for (const k in c) s.uniforms[k] = { value: c[k] }; s.fragmentShader = 'uniform vec3 tA, tB, tH, tS;\n' + s.fragmentShader; } s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', RECOLOR); };
+  airy(m); m.customProgramCacheKey = () => 'folk' + (poses ? 1 : 0); return m; };
+const hues = { K: h => { const c = new THREE.Color(h), l = c.r * .3 + c.g * .5 + c.b * .2; return c.lerp(new THREE.Color(l * 1.06, l, l * .92), .30).multiplyScalar(.86); } };
+
+// things worn on the head, in metres from the base of the skull
+function headgear(kind, color, airy) {
+  const G = new THREE.Group(), L = (c, o = {}) => airy(new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide, ...o })), add = (g, m, y = 0, z = 0, rx = 0) => { const o = new THREE.Mesh(g, m); o.position.set(0, y, z); o.rotation.x = rx; o.castShadow = o.receiveShadow = true; G.add(o); return o; }, lathe = (p, n = 26) => new THREE.LatheGeometry(p.map(q => new THREE.Vector2(...q)), n);
+  if (kind === 'helm') { const st = L('#6f7884'), dk = L('#5c6470'); add(lathe([[.225, -.012], [.19, .012], [.165, .03], [.162, .07], [.135, .13], [.08, .17], [.012, .186], [0, .188]]), st).scale.z = 1.1; add(lathe([[.168, .028], [.174, .04], [.168, .052]]), dk).scale.z = 1.1; }
+  if (kind === 'crown') { const g = L('#d9a93a', { emissive: 0x3a2606 }), r = L('#a3262c', { emissive: 0x2a0406 }); add(lathe([[.150, 0], [.156, .008], [.152, .046]], 32), g).scale.z = 1.12; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.2832, c = new THREE.Mesh(new THREE.ConeGeometry(.026, .075, 6), g); c.position.set(Math.sin(a) * .152, .078, Math.cos(a) * .17); c.castShadow = true; G.add(c); const b = new THREE.Mesh(new THREE.OctahedronGeometry(.014), r); b.position.set(Math.sin(a) * .158, .026, Math.cos(a) * .177); G.add(b); } }
+  if (kind === 'cook') add(lathe([[.145, 0], [.15, .05], [.19, .09], [.195, .14], [.14, .185], [0, .19]]), L('#f1ece0')).scale.z = 1.06;
+  if (kind === 'straw') { const s = L(color || '#c9a45a'); add(lathe([[.30, -.012], [.24, .004], [.16, .012], [.152, .05], [.13, .11], [.06, .128], [0, .13]]), s).scale.z = 1.05; add(lathe([[.163, .014], [.160, .042]]), L('#5a3e28')).scale.z = 1.05; }
+  if (kind === 'cap') add(lathe([[.170, -.01], [.172, .02], [.16, .07], [.10, .115], [0, .125]]), L(color || '#7a6a3a'), 0, -.01, -.10).scale.z = 1.1;
+  if (kind === 'hood') add(new THREE.SphereGeometry(.185, 26, 18, .95 + 1.5708, 4.38), L(color, {}), -.02, -.012).scale.set(.98, 1.12, 1.08);
+  return G;
+}
+const YH = { helm: .60, crown: .74, cook: .72, straw: .66, cap: .62, hood: .42 };
+
+export async function loadFolk(touch, castP, airy) {
+  const c = await castP; if (!c) throw 'no cast'; const sf = touch ? '_m' : '', body = {};
+  await Promise.all(NAMES.map(async n => { const [a, b] = await Promise.all([load(n + sf), load(n + (touch ? '_ml' : '_l'))]); share(a, c.dad); share(b, c.dad); body[n] = [a, b]; }));
+  const stars = {}, star = n => (stars[n] ||= load(n + sf).then(m => share(m, c.dad))); const shades = new Map();
+  const bodyOf = l => { const f = l.face || {}; return f.child ? 'kid' : l.elder || f.age && (f.beard || f.stern || !f.lashes) ? 'eld' : f.age ? 'cro' : f.lashes ? 'wom' : 'man'; };
+  const put = (o, l, scale, M, n, extra) => { const e = n === 'kid', H = M.H.H, h = H * (e ? scale / .645 : scale / .97); return dress(o, M, { height: h, model: H, head: h / H / o.scale, hat: [0, 0, 0], waist: [0, -.42, 0], back: [0, -.06, -.13], slash: e ? 0 : 1, ...(e ? { jog: 2.5 } : {}), ...(n === 'cro' ? { palm: .9 } : {}), ...extra }, airy); };
+  const wearOn = (o, kind, color, n) => { const g = headgear(kind, color, airy), k = n === 'kid' ? 1.12 : 1; g.scale.setScalar(k * (kind === 'helm' ? .9 : 1.02)); g.position.set(0, HEAD[n] * YH[kind], .012); o.b.neck.add(g); o.gear = g; };
+  const kit = { body, star, dress(o, l, scale, mat, ghost) { const f = l.face; if (!f || l.hero) return o;
+      const plain = () => {      const n = bodyOf(l), M = body[n][0], key = [l.coat[0], l.trim[0], l.pants[0], f.hair, f.skin].join(); let m = shades.get(n + key); if (!m) { const low = n === 'man' || n === 'kid' ? l.pants[0] : l.trim[0]; m = paint(M.tex, airy, { tA: hues.K(l.coat[0]), tB: hues.K(low), tH: hues.K(f.hair), tS: hues.K(f.skin || '#eccdb2') }); shades.set(n + key, m); }
+      put(o, l, scale, M, n, { mat: m }); const guard = l.coat[0] === '#2440a0' || f.seed === 44; if (f.seed === 40) wearOn(o, 'crown', 0, n); else if (guard) wearOn(o, 'helm', 0, n); else if (f.hat === '#f7f2e6') wearOn(o, 'cook', 0, n); else if (f.hat === '#33302e') wearOn(o, 'hood', '#3a332e', n); else if (f.hat === '#c9a45a') wearOn(o, 'straw', f.hat, n); else if (f.hat || f.style === 'cap') wearOn(o, 'cap', f.hat, n); return o; };
+      if (f.seed === 46 || f.seed === 42) { const n = f.seed === 46 ? 'kyle' : 'emma', then = fn => { const v = o.root.visible; fn(); o.root.visible = v; o.ready?.(); }; star(n).then(M => then(() => put(o, l, scale, M, n === 'emma' ? 'kid' : 'wom', { mat: ghost, ...(n === 'emma' ? { gown: 1, slash: 0, out: .72, fore: .62 } : {}) }))).catch(e => { console.warn(n, e); then(plain); }); return o; }
+      return plain(); } };
+
+  // The street crowd. Every movement is played once by a real figure and written down, frame by frame, as bone positions in a picture.
+  kit.crowd = (scene, make, cap) => {
+    const NEAR = touch ? 10 : 34, T2 = Math.PI * 2, S = { walk: [40, 1.2], run: [32, 2.6], stand: [40, 0], talk: [60, 0], cart: [40, 1.1], hush: [1, 0] }, rows = Object.values(S).reduce((a, q) => a + q[0], 0), at = {}; { let r = 0; for (const k in S) { at[k] = r; r += S[k][0]; } }
+    const bodies = NAMES.map(n => { const [A, Lo] = body[n], nb = A.H.bones.length, D = new Float32Array(nb * 3 * rows * 4), o = make(); dress(o, A, { height: A.H.H, model: A.H.H, head: 1, hat: [0, 0, 0], waist: [0, 0, 0], back: [0, 0, 0], ...(n === 'kid' ? { jog: 2.5 } : {}), ...(n === 'cro' ? { palm: .9 } : {}) }, airy); o.pos.set(0, 0, 0); o.yaw = 0; o.lastY = 0; const inv = o.fig.mesh.skeleton.boneInverses, m = new THREE.Matrix4(), stt = o.fig.st, b = o.b;
+      for (const k in S) { const [N, v] = S[k]; o.extra = k === 'cart' ? () => { b.shL.rotation.set(.62, 0, .12); b.shR.rotation.set(.62, 0, -.12); b.elL.rotation.x = b.elR.rotation.x = -.15; } : k === 'hush' ? () => { b.neck.rotation.set(-.35, 0, 0); b.shR.rotation.set(-1.9, 0, 0); b.elR.rotation.x = -1.5; } : k === 'talk' ? i => { const q = Math.sin(o.u * T2), g = Math.max(0, q); b.shR.rotation.set(-.1 - g * .75, 0, -.08 - g * .1); b.elR.rotation.x = -.2 - g * (.95 + Math.sin(o.u * T2 * 4) * .22); b.shL.rotation.x = -.05 - Math.max(0, -q) * .35; b.elL.rotation.x = -.15 - Math.max(0, -q) * .8; b.neck.rotation.y = Math.sin(o.u * T2) * .16; b.neck.rotation.x = Math.sin(o.u * T2 * 2) * .05; } : null; o.arm = k === 'cart' || k === 'hush' ? 1 : 0;
+        for (let i = 0; i < 90; i++) o.update(1 / 30, v, 0); for (let i = 0; i < N; i++) { const u = o.u = i / N; stt.ph = u; stt.idle = v ? 0 : u * T2 / 1.7; o.lastY = 0; o.update(1e-6, v, Math.sin(u * T2) * 1.4); stt.idle = 0; o.root.updateMatrixWorld(true); o.fig.bones.forEach((q, j) => { const e = m.multiplyMatrices(q.matrixWorld, inv[j]).elements, w = ((at[k] + i) * nb + j) * 12; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) D[w + r * 4 + c] = e[c * 4 + r]; }); } }
+      const tex = new THREE.DataTexture(D, nb * 3, rows, THREE.RGBAFormat, THREE.FloatType); tex.needsUpdate = true; const mat = paint(A.tex, airy, null, tex), dm = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); dm.onBeforeCompile = s => { s.uniforms.poses = { value: tex }; s.vertexShader = BONES + s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = (fM() * vec4(position, 1.)).xyz;'); }; dm.customProgramCacheKey = () => 'folkdepth';
+      const lod = [[A, NEAR], [Lo, cap]].map(([M, c]) => { const g = new THREE.BufferGeometry(); for (const k in M.g.attributes) g.setAttribute(k, M.g.attributes[k]); g.setIndex(M.g.index); const at2 = {}; for (const k of ['cA', 'cB', 'cH', 'cS']) g.setAttribute(k, at2[k] = new THREE.InstancedBufferAttribute(new Float32Array(c * 3), 3)); g.setAttribute('aF', at2.aF = new THREE.InstancedBufferAttribute(new Float32Array(c), 1)); for (const k in at2) at2[k].setUsage(THREE.DynamicDrawUsage); const q = new THREE.InstancedMesh(g, mat, c); q.customDepthMaterial = dm; q.castShadow = q.receiveShadow = true; q.frustumCulled = false; q.count = 0; scene.add(q); return { q, at: at2, cap: c, n: 0 }; });
+      return { n, lod, H: A.H.H, L: o.fig.L }; });
+    const X = new THREE.Matrix4(), V = new THREE.Vector3(), LM = [.2126, .7152, .0722], soft = (c, k) => c.map(v => Math.pow(v, 1.75) * k);
+    const who = w => { if (w.kin === undefined) { const r = (w.seed * 7.31) % 1; w.kin = w.kid ? 4 : w.watch ? 0 : r < .42 ? 0 : r < .80 ? 1 : r < .91 ? 2 : 3; const s = w.kin === 2 || w.kin === 3, h = (w.seed * 3.7) % 1; w.dye = [soft(w.watch ? [.20, .28, .55] : w.coat, 1), w.kin === 0 || w.kin === 4 ? soft(w.pants, 1) : h < .4 ? [.46, .41, .32] : h < .7 ? [.17, .10, .06] : [.10, .13, .17], s ? [.42, .41, .39] : soft(w.hair, .9), [w.skin[0] * .82, w.skin[1] * .66, w.skin[2] * .55]]; w.cy = r; } return bodies[w.kin]; };
+    return { begin() { for (const b of bodies) for (const l of b.lod) l.n = 0; },
+      add(w, d, t) { const B = who(w), l = d < (touch ? 14 : 26) && B.lod[0].n < B.lod[0].cap ? B.lod[0] : B.lod[1]; if (l.n >= l.cap) return false; const sc = w.sc * w.show * (w.kid ? 1.5 : 1.03), i = l.n++;
+        const dx = w.x - (w.ox ?? w.x), dz = w.z - (w.oz ?? w.z), run = w.kid && (w.v > 2 || w.going); w.ox = w.x; w.oz = w.z; const mv = Math.min(.5, Math.hypot(dx, dz)); w.cy = (w.cy + mv / (B.L[run ? 1 : 0] * sc)) % 1; const going = (w.s || w.going) && !w.still; w.rate = (w.rate ?? 0) * .9 + (mv > 1e-5 ? .1 : 0);
+        const k = w.still ? 'hush' : going ? (run ? 'run' : w.cart ? 'cart' : 'walk') : (w.seed * 5 | 0) % 3 ? 'talk' : 'stand', N = S[k][0], u = k === 'hush' ? 0 : going ? w.cy : (t * (k === 'talk' ? .11 : .27) + w.seed) % 1; l.at.aF.array[i] = at[k] + (u * N | 0) % N;
+        X.makeRotationY(w.yaw || 0).scale(V.setScalar(sc)).setPosition(w.x, w.y, w.z).toArray(l.q.instanceMatrix.array, i * 16); const D = w.dye; l.at.cA.array.set(D[0], i * 3); l.at.cB.array.set(D[1], i * 3); l.at.cH.array.set(D[2], i * 3); l.at.cS.array.set(D[3], i * 3); return true; },
+      end() { for (const b of bodies) for (const l of b.lod) { l.q.count = l.n; l.q.visible = l.n > 0; if (!l.n) continue; l.q.instanceMatrix.needsUpdate = true; for (const k in l.at) l.at[k].needsUpdate = true; } } };
+  };
+  return kit;
+}

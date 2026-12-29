@@ -9,6 +9,7 @@ export const col = (hex, glow = 0) => {
   const n = parseInt(hex.slice(1), 16);
   PAL.push([n >> 16, (n >> 8) & 255, n & 255, Math.round(255 * (1 - glow))]); ids.set(k, PAL.length - 1); return PAL.length - 1;
 };
+export const palOf = id => PAL[id];
 export const paletteSize = () => PAL.length;
 export const mix = (...hex) => { const a = hex.map(h => col(h)); return r => a[(r * a.length) | 0]; };
 
