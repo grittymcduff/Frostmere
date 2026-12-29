@@ -67,7 +67,7 @@ export function hound(mat) {
       this.still = speed < .1 ? this.still + dt : 0; this.sit += (((this.still > 2.5 || this.joy > 0) && !this.swim && !this.sleep && !this.dig ? 1 : 0) - this.sit) * Math.min(1, dt * 4); const z = this.sit;
       if (z > .01) { D.body.rotation.x -= .62 * z; D.body.position.y -= 2.6 * U * z; D.neck.rotation.x += .30 * z; D.head.rotation.x += .30 * z; D.legs.forEach(([u, l], i) => { if (i < 2) { u.rotation.x += .60 * z; } else { u.rotation.x += -.62 * z; l.rotation.x += 1.0 * z; } }); D.tail[0].rotation.x += .72 * z; }
       this.sl += ((this.sleep ? 1 : 0) - this.sl) * Math.min(1, dt * 5); const q = this.sl; if (q > .01) { D.body.position.y -= (9.6 - Math.sin(t * 1.5) * .25) * U * q; D.neck.rotation.x += .95 * q; D.head.rotation.set(D.head.rotation.x * (1 - q) - .75 * q, .25 * q, 0); D.legs.forEach(([u, l], i) => { u.rotation.x += (i < 2 ? -1.35 : -1.3) * q; l.rotation.x += (i < 2 ? .1 : 2.3) * q; }); D.tail.forEach((s, i) => { s.rotation.z = (i ? .3 : .5) * q + s.rotation.z * (1 - q); }); }
-      if (this.dig) { D.body.rotation.x += .28; D.neck.rotation.x += .5; D.legs.forEach(([u, l], i) => { if (i < 2) { u.rotation.x = -.7 + Math.sin(t * 17 + i * 3.1) * .6; l.rotation.x = .4; } }); }
+      if (this.nose > .01) { const q = this.nose * (1 - this.sit) * (1 - this.sl); D.neck.rotation.x += (1.02 + Math.sin(t * 5.3) * .05) * q; D.head.rotation.x += (.28 + Math.sin(t * 9) * .03) * q; D.head.rotation.y += Math.sin(t * 1.3) * .35 * q; } if (this.dig) { D.body.rotation.x += .28; D.neck.rotation.x += .5; D.legs.forEach(([u, l], i) => { if (i < 2) { u.rotation.x = -.7 + Math.sin(t * 17 + i * 3.1) * .6; l.rotation.x = .4; } }); }
       this.root.position.copy(this.pos); this.root.rotation.y = this.yaw;
     } };
 }

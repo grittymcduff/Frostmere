@@ -123,7 +123,7 @@ body:not(.touch) #btns button[data-k]::after{content:attr(data-k);margin-left:.5
 </div>
 <div id="pause" class="over"><div role="dialog" aria-modal="true" aria-labelledby="ph">
   <h2 id="ph">Paused</h2><p id="pinfo" role="status"></p>
-  <div class="col"><button id="pgo">Keep playing</button><button id="psave">Save game</button><button id="pjour">Journal</button><button id="ptog">Invite a second player</button></div>
+  <div class="col"><button id="pgo">Keep playing</button><button id="psave">Save game</button><button id="pjour">Journal</button><button id="osofa">Two on this screen: off</button><button id="ptog">Invite a second player</button></div>
   <div class="opts"><button id="psound">Sound on</button><button id="ofight"></button><button id="oq"></button><button id="ofull"></button></div><small id="onote" role="status"></small>
   <div class="col"><button id="pquit">Save and quit to the title</button><button id="parc" hidden>Save and exit to the arcade</button></div>
   <h3>Controls</h3><p class="mouse">W A S D to move, drag to look, Shift to run, Space to jump, E to use, Tab to switch, F for a light that finds hidden things, R to follow a road, J for the journal, T to do something together, X or click to swing, hold X to charge, V or right mouse to block, Space to dodge in a fight, H for your horse, C to dive, Esc or P for this menu.</p><p class="thumb">Left side of the screen walks, and a full push runs. Drag the right side to look. The buttons do the rest.</p></div></div>
@@ -138,6 +138,6 @@ body:not(.touch) #btns button[data-k]::after{content:attr(data-k);margin-left:.5
 <div id="err" role="alert"></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
 <script>addEventListener('error',e=>{if(e.target&&e.target.tagName==='LINK')return;const b=document.getElementById('err');b.style.display='block';b.textContent='The world could not be drawn: '+(e.message||'a file did not load')+'. Try reloading.'},true)</script>
-<script type="module" src="r28/main.js"></script>
+<script type="module" src="r29/main.js"></script>
 </body>
 </html>
