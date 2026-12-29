@@ -78,14 +78,14 @@ export function church(big) {
 }
 const BARK = mix('#5b3f29', '#4d3422', '#694a32', '#443020');
 export function pine(seed) {
-  const r = rng(seed + 400), h = 34 + (r() * 22 | 0), R = 8 + r() * 4, n = 26, v = new Vox(n, h + 4, n), c = n / 2, L = mix('#2f5a34', '#376a3a', '#274d2e', '#42783f');
+  const r = rng(seed + 400), h = 34 + (r() * 22 | 0), R = 8 + r() * 4, n = 26, v = new Vox(n, h + 4, n), c = n / 2, L = mix('#36523a', '#3e5e40', '#2e4733', '#496a46');
   v.box(c - 1, 0, c - 1, c + 1, h - 4, c + 1, () => BARK(r()));
   for (let y = 6; y < h + 3; y++) { const t = 1 - (y - 6) / (h - 3), rr = R * t * (0.62 + 0.38 * (1 - ((y - 6) % 6) / 6)) + 0.6; for (let z = 0; z < n; z++) for (let x = 0; x < n; x++) { const d = Math.hypot(x + .5 - c, z + .5 - c); if (d < rr && (d > rr - 3 || y > h - 6) && r() < 0.9) v.set(x, y, z, L(r())); } }
   for (let y = 6; y < h - 2; y += 3) { const rr = R * (1 - (y - 6) / (h - 3)) * .8, k = (y / 3 | 0) & 1; for (let i = 1; i < rr; i++) for (const q of [-1, 1]) { const x = k ? c + q * i : c, z = k ? c : c + q * i; if (!v.get(x | 0, y, z | 0)) v.set(x | 0, y, z | 0, BARK(.3)); } } v.box(c - 1, h - 6, c - 1, c + 1, h + 1, c + 1, (x, y, z) => (v.get(x, y, z) ? undefined : L(.2)));
   return tidy({ vox: v, size: .25, origin: [c, 2, c] });
 }
 export function oak(seed, fruit) {
-  const r = rng(seed + 900), n = 34, h = fruit ? 24 : 34, v = new Vox(n, h + 8, n), c = n / 2, L = fruit ? mix('#6f9f36', '#5f8f30', '#80b040') : mix('#5c8f36', '#4c7d30', '#6ca040', '#7cae48');
+  const r = rng(seed + 900), n = 34, h = fruit ? 24 : 34, v = new Vox(n, h + 8, n), c = n / 2, L = fruit ? mix('#6b8a44', '#5e7c3c', '#799a50') : mix('#587a3e', '#4b6b36', '#66894a', '#759854');
   v.box(c - 1.5, 0, c - 1.5, c + 1.5, h * .6, c + 1.5, () => BARK(r()));
   const leaf = (x, y, z, d) => (d < .62 || r() < .12 ? undefined : fruit && r() < .06 ? col('#d8402c') : L(r()));
   v.ball(c, h * .7, c, fruit ? 9 : 11, leaf, .8);
@@ -93,7 +93,7 @@ export function oak(seed, fruit) {
   return tidy({ vox: v, size: .25, origin: [c, 2, c] });
 }
 export function bigTree() { // frames the first view, with the lantern hanging from its branch
-  const r = rng(5), v = new Vox(92, 84, 72), cx = 26, cz = 34, L = mix('#4f8434', '#5f963c', '#41712c', '#70a646');
+  const r = rng(5), v = new Vox(92, 84, 72), cx = 26, cz = 34, L = mix('#527640', '#5f864a', '#456536', '#6d9455');
   for (let y = 0; y < 60; y++) { const R = 6.2 + 5 * Math.exp(-y / 7) - y * .035; for (let z = -12; z < 12; z++) for (let x = -12; x < 12; x++) if (Math.hypot(x + .5, z + .5) < R + Math.sin(Math.atan2(z, x) * 5) * .9) v.set(cx + x, y, cz + z, BARK(r())); }
   const limb = (x, y, z, dx, dy, dz, n, w) => { for (let i = 0; i < n; i++) { v.box(x - w, y - w, z - w, x + w, y + w, z + w, () => BARK(r())); x += dx; y += dy; z += dz; } return [x, y, z]; };
   const leaf = (x, y, z, d) => (d < .55 || r() < .16 ? undefined : L(r()));
