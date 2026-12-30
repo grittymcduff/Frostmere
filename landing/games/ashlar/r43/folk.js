@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { load, share, dress } from './cast.js';
 const NAMES = ['man', 'wom', 'eld', 'cro', 'kid'], HEAD = { man: .27, wom: .26, eld: .29, cro: .27, kid: .27 };
-const RECOLOR = `#include <map_fragment>
+export const RECOLOR = `#include <map_fragment>
   { vec3 k = diffuseColor.rgb; float B = smoothstep(.18, .50, (k.b - max(k.r, k.g)) / max(k.b, .004)), G = smoothstep(.18, .50, (k.g - max(k.r, k.b)) / max(k.g, .004)), M = smoothstep(.03, .15, (min(k.r, k.b) - k.g) / max(k.r, .004)), S = smoothstep(.16, .34, k.r) * smoothstep(.14, .30, k.r - k.b) * (1. - M);
     vec3 q = k; q = mix(q, tS * (k / vec3(.62, .36, .25)) * .92, S * .85); q = mix(q, tA * clamp(k.b / .30, .25, 1.7), B); q = mix(q, tB * clamp(k.g / .24, .25, 1.7), G); q = mix(q, tH * clamp(k.r / .60, .22, 1.8), M); diffuseColor.rgb = q; }`;
 const BONES = `attribute vec4 skinIndex; attribute vec4 skinWeight; attribute float aF; uniform sampler2D poses;
@@ -13,7 +13,7 @@ mat4 fM() { return fB(skinIndex.x) * skinWeight.x + fB(skinIndex.y) * skinWeight
 const paint = (map, airy, c, poses) => { const m = new THREE.MeshLambertMaterial({ map });
   m.onBeforeCompile = s => { if (poses) { s.uniforms.poses = { value: poses }; s.vertexShader = BONES + 'attribute vec3 cA, cB, cH, cS; varying vec3 tA, tB, tH, tS;\n' + s.vertexShader.replace('#include <beginnormal_vertex>', 'mat4 fm = fM(); vec3 objectNormal = mat3(fm) * normal; tA = cA; tB = cB; tH = cH; tS = cS;').replace('#include <begin_vertex>', 'vec3 transformed = (fm * vec4(position, 1.)).xyz;'); s.fragmentShader = 'varying vec3 tA, tB, tH, tS;\n' + s.fragmentShader; } else { for (const k in c) s.uniforms[k] = { value: c[k] }; s.fragmentShader = 'uniform vec3 tA, tB, tH, tS;\n' + s.fragmentShader; } s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', RECOLOR); };
   airy(m); m.customProgramCacheKey = () => 'folk' + (poses ? 1 : 0); return m; };
-const hues = { K: h => { const c = new THREE.Color(h), l = c.r * .3 + c.g * .5 + c.b * .2; return c.lerp(new THREE.Color(l * 1.06, l, l * .92), .30).multiplyScalar(.86); } };
+export const hues = { K: h => { const c = new THREE.Color(h), l = c.r * .3 + c.g * .5 + c.b * .2; return c.lerp(new THREE.Color(l * 1.06, l, l * .92), .30).multiplyScalar(.86); } };
 
 // things worn on the head, in metres from the base of the skull
 function headgear(kind, color, airy) {

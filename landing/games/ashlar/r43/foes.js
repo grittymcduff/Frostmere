@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Vox, col, mix, mesh } from './voxel.js';
 import { rng } from './models.js';
 import { piece, HUSH } from './beasts.js';
+import { rogue, move } from './rogues.js';
 const INK = ['#241f33', '#1c1828', '#2d2740', '#171421'], BONE = ['#d9d2c4', '#cbc3b4', '#e6e0d4'], PLATE = ['#4a4658', '#3e3a4b', '#565267', '#343040'], V1 = '#a86bff', V2 = '#e9dcff';
 // shape: where it lands. wind: how long you have to see it coming. arc or radius, damage, and how long it rests after.
 export const AT = {
@@ -13,8 +14,8 @@ export const AT = {
 };
 const D = o => ({ dark: 1, dmg: 1, wind: .7, reach: 2, size: 1, r: .5, ...o });
 export const KINDS = {
-  mute: D({ hp: 9, speed: 3.5, r: .5, at: ['claw', 'lunge'], echo: 1 }), moth: D({ hp: 2, speed: 5.2, r: .45, fly: 1.15, at: ['peck'], echo: 1 }), husk: D({ hp: 12, speed: 2.4, r: .75, at: ['bash', 'slam'], echo: 2 }), lurch: D({ hp: 24, speed: 2.9, r: 1.0, at: ['charge', 'gore'], echo: 3 }), thief: D({ hp: 5, speed: 4.6, r: .45, at: ['bolt'], keep: 8, echo: 2 }),
-  knight: D({ hp: 130, speed: 2.7, r: 1.0, size: 1.7, at: ['sweep', 'over', 'rush'], echo: 8, boss: 'The Still Knight' }), listener: D({ hp: 150, speed: 3.6, r: 1.8, size: 2.0, at: ['rush', 'stomp'], echo: 10, boss: 'The Listener' }), choir: D({ hp: 46, speed: 2.5, r: .8, size: 1.55, at: ['sweep', 'fan'], echo: 4, boss: 'The Choir' }), swallow: D({ hp: 160, speed: 1.7, r: 2.0, size: 2.5, at: ['gulp', 'spit', 'stomp'], echo: 12, boss: 'The Swallower' }), hush: D({ hp: 280, speed: 2.8, r: 1.5, size: 2.6, at: ['sweep', 'over', 'nova', 'fan'], echo: 0, boss: 'The Hush' }),
+  mute: D({ hp: 13, speed: 3.8, r: .5, at: ['claw', 'lunge'], echo: 1 }), moth: D({ hp: 3, speed: 5.2, r: .45, fly: 1.15, at: ['peck'], echo: 1 }), husk: D({ hp: 17, speed: 2.6, r: .75, at: ['bash', 'slam'], echo: 2 }), lurch: D({ hp: 32, speed: 3.1, r: 1.0, at: ['charge', 'gore'], echo: 3 }), thief: D({ hp: 8, speed: 4.6, r: .45, at: ['bolt'], keep: 8, echo: 2 }),
+  knight: D({ hp: 150, speed: 2.7, r: 1.0, size: 1.7, at: ['sweep', 'over', 'rush'], echo: 8, boss: 'The Still Knight' }), listener: D({ hp: 172, speed: 3.6, r: 1.8, size: 2.0, at: ['rush', 'stomp'], echo: 10, boss: 'The Listener' }), choir: D({ hp: 54, speed: 2.5, r: .8, size: 1.55, at: ['sweep', 'fan'], echo: 4, boss: 'The Choir' }), swallow: D({ hp: 182, speed: 1.7, r: 2.0, size: 2.5, at: ['gulp', 'spit', 'stomp'], echo: 12, boss: 'The Swallower' }), hush: D({ hp: 320, speed: 2.8, r: 1.5, size: 2.6, at: ['sweep', 'over', 'nova', 'fan'], echo: 0, boss: 'The Hush' }),
 };
 export const LIT = { mute: V1, moth: V2, husk: V1, lurch: V1, thief: '#7fe6ff', knight: V1, listener: V1, choir: '#ffd27a', swallow: '#ff9ed2', hush: V2 };
 const cache = {}, J = (p, x, y, z) => { const o = new THREE.Object3D(); o.position.set(x, y, z); p.add(o); return o; };
@@ -24,6 +25,7 @@ const limb = (w, h, seed, claw, c = INK) => { const v = new Vox(w + (claw ? 2 : 
 // the shape for each piece, by the name it is kept under
 const shaped = k => { const u = /^ua(6|8|9|10)(1?)$/.exec(k), m = /^la(6|8|9|10)([01])(1?)$/.exec(k); if (u) return HUSH.ua(+u[1], u[2]); if (m) return HUSH.la(+m[1], +m[2], m[3]); if (k === 'mowL' || k === 'mowR') return HUSH.wing(k === 'mowL' ? 1 : -1); if (k === 'lultrue' || k === 'lulfalse') return HUSH.lul(k === 'lultrue'); if (k.startsWith('pt')) return HUSH.pt(k === 'pthusk'); if (k === 'hdk') return HUSH.hdk; if (k === 'hdt' || k === 'hdm') return HUSH.hd(k === 'hdt'); if (k.startsWith('rb')) { const h = +k.slice(2); return HUSH.rb(h === 13 ? 14 : 16, h, h === 13 ? 12 : 13); } return HUSH[k]; };
 export function body(kind, mat) {
+  const q = rogue(kind, mat); if (q) { q.root.scale.setScalar(KINDS[kind].size); return q; } // a person, where the sculpted bodies have come in
   const root = new THREE.Object3D(), P = {}, add = (n, p, x, y, z, key, f, s, o) => { const q = J(p, x, y, z), m = new THREE.Mesh(cache[key] ||= shaped(key) ? piece(shaped(key), s, o, key.length) : mesh(f(), s, o), mat); m.castShadow = true; m.frustumCulled = false; q.add(m); P[n] = q; return q; };
   const arms = (y, x, len, claw = 1, pl) => { for (const [s, k] of [['L', 1], ['R', -1]]) { add('ua' + s, P.torso, x * k, y, 0, 'ua' + len + (pl || ''), () => limb(pl ? 5 : 3, len, 5, 0, pl ? PLATE : INK), .06, [pl ? 2.5 : 1.5, len - 1, pl ? 2.5 : 1.5]); add('la' + s, P['ua' + s], 0, -(len - 1) * .06, 0, 'la' + len + claw + (pl || ''), () => limb(pl ? 5 : 3, len + 3, 7, claw, pl ? PLATE : INK), .06, [claw ? 2.5 : pl ? 2.5 : 1.5, len + 2, claw ? 2.5 : pl ? 2.5 : 1.5]); } };
   if (kind === 'moth') { add('torso', root, 0, 0, 0, 'mob', () => { const v = new Vox(5, 5, 11), r = rng(4), m = mix(...INK); v.box(1, 1, 0, 4, 4, 9, () => m(r())); v.box(0, 0, 6, 5, 5, 11, () => m(r())); v.set(1, 3, 10, col(V2, 1)); v.set(3, 3, 10, col(V2, 1)); return v; }, .06, [2.5, 2.5, 5]); for (const [s, k] of [['L', 1], ['R', -1]]) add('w' + s, P.torso, .1 * k, .1, 0, 'mow' + s, () => { const v = new Vox(14, 1, 14), m = mix(...BONE), r = rng(6); for (let x = 0; x < 14; x++) for (let z = 0; z < 14; z++) { if (Math.hypot((x - 5) / 8.5, (z - 7) / 6.5) > 1 && !(z < 5 && x < 9 && Math.hypot(x - 4, z - 3) < 4.4)) continue; const e = Math.hypot(x - 8, z - 8); v.set(k > 0 ? x : 13 - x, 0, z, e < 1.5 ? col('#0b0910') : e < 2.9 ? col(V1, .9) : m(r())); } return v; }, .06, [k > 0 ? 0 : 14, 0, 7]); }
@@ -48,6 +50,7 @@ export function body(kind, mat) {
   root.scale.setScalar(KINDS[kind].size); return { root, P };
 }
 export function animate(e, t, dt, v) {
+  if (e.rig?.foe) { move(e, t, dt, v, AT[e.K.at[e.ai | 0]] || AT.claw); return; }
   const P = e.P, K = e.K, A = AT[K.at[e.ai | 0]] || AT.claw, st = e.stun > 0; e.ph += dt * (v * 2.1 / Math.sqrt(K.size) + .7); const s = Math.sin(e.ph), m = Math.min(1, v / 1.6), w = e.st === 'wind' ? Math.min(1, e.t / A.wind) : 0, k = e.st === 'hit' ? Math.max(0, 1 - e.t * 2.6) : 0, jit = st ? Math.sin(t * 40) * .05 : w > .75 ? Math.sin(t * 60) * .03 : 0, idle = e.st === 'idle';
   if (e.kind === 'moth') { const f = Math.sin(t * (st ? 4 : 17) + e.id.length + e.ph); P.wL.rotation.z = f * .9 + .2; P.wR.rotation.z = -f * .9 - .2; P.torso.position.y = Math.sin(t * 2.4 + e.ph) * .16; P.torso.rotation.x = -w * .7 + k * .9; }
   else if (P.l0) { for (let i = 0; i < 4; i++) P['l' + i].rotation.x = Math.sin(e.ph + (i === 1 || i === 2 ? Math.PI : 0)) * .55 * m - (i < 2 ? w * .35 : 0); P.torso.position.y = 1.05 + Math.abs(s) * .07 * m - (st ? .2 : 0) + (A.s === 'nova' ? w * .35 - k * .3 : 0); P.torso.rotation.set(-w * .22 + k * .3, 0, jit); P.head.rotation.set(w * .5 - k * .4 + (st ? .4 : 0), idle ? Math.sin(t * .8 + e.ph) * .6 : Math.sin(t * 1.3) * .12, jit); }
