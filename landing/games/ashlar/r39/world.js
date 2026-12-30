@@ -62,7 +62,7 @@ export class Crowd { // one model, many places; each place picks a level of deta
   pack() { const I = this.items, n = I.length; this.src = I; this.cnt = n; this.at = new Float32Array(n * 4); this.mt = new Float32Array(n * 16); this.tn = this.tint ? new Float32Array(n * 3) : null; for (let i = 0; i < n; i++) { const it = I[i]; this.at[i * 4] = it.x; this.at[i * 4 + 1] = it.y; this.at[i * 4 + 2] = it.z; this.at[i * 4 + 3] = it.r; this.mt.set(it.m, i * 16); if (this.tn) this.tn.set(it.c, i * 3); } }
   put(l, i, f, d) { if (d > 95) { const t = this.late, k = this.nl; t[k] = l; t[k + 1] = i; t[k + 2] = f; this.nl = k + 3; } else this.write(l, i, f); }
   write(l, i, f) { const m = this.meshes[l], k = this.n[l]++, A = m.instanceMatrix.array, B = this.mt; for (let a = k * 16, b = i * 16, e = b + 16; b < e; a++, b++) A[a] = B[b]; this.fades[l].array[k] = f; if (this.tn) { const C = m.instanceColor.array, T = this.tn; C[k * 3] = T[i * 3]; C[k * 3 + 1] = T[i * 3 + 1]; C[k * 3 + 2] = T[i * 3 + 2]; } }
-  // Near a change of detail both copies are drawn, each on part of the pixels, so one dissolves into the other.
+  // Near a change of detail both copies are drawn. The new one comes in over the old, which stays whole until the new is whole, so nothing is ever seen through.
   // sight: the line from camera to player; slim things standing right on it dissolve too.
   update(cam, sight) {
     const D = this.dists, last = D.length - 1, first = this.lazy && !this.geos[0].index ? 1 : 0, hide = this.hide && sight ? this.hide : 0, sx = hide ? sight.x : 0, sz = hide ? sight.z : 0; let fresh = false;
@@ -76,7 +76,7 @@ export class Crowd { // one model, many places; each place picks a level of deta
         if (h <= .02) continue; if (h < 1) { let l = first; while (d > D[l]) l++; this.put(l, it, h, d); continue; }
       }
       let l = first; while (d > D[l]) l++; const f = (D[l] - d) / (D[l] * .22);
-      if (f >= 1) this.put(l, it, 0, d); else { this.put(l, it, Math.max(f, .001), d); if (l < last) this.put(l + 1, it, -Math.max(f, .001), d); }
+      if (f >= 1) this.put(l, it, 0, d); else if (l === last) this.put(l, it, Math.max(f, .001), d); else { this.put(l, it, f >= .5 ? 0 : Math.max(f * 2, .001), d); this.put(l + 1, it, f <= .5 ? 0 : 1 - f * 2, d); }
     }
     const late = this.late; this.ns.set(n); for (let i = 0; i < this.nl; i += 3) this.write(late[i], late[i + 1], late[i + 2]);
     this.meshes.forEach((m, i) => { m.count = n[i]; m.visible = n[i] > 0; if (!n[i]) return; up(m.instanceMatrix, n[i] * 16); up(this.fades[i], n[i]); if (this.tint) up(m.instanceColor, n[i] * 3); });
