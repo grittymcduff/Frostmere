@@ -68,7 +68,7 @@ const TALK = [
 ];
 
 export function createRoam(G) { // G: scene, adv, story, life, wild, core, plan, chars, audio, day, cam, hit, free, ground, step, traveller, critter, matS, matH, later, save, net, main, burst
-  const { scene, audio, core, cam } = G, F = () => G.adv.f(), S = () => G.story.S, say = (...l) => G.story.say(...l), toast = (a, b) => G.story.toast(a, b), P = G.plan, main = core.paths[0].pts, R = {};
+  const { scene, audio, core, cam } = G, F = () => G.adv.f(), S = () => G.story.S, say = (...l) => G.story.say(...l), chat = (...l) => G.story.chat(...l), toast = (a, b) => G.story.toast(a, b), P = G.plan, main = core.paths[0].pts, R = {};
   const lead = () => G.chars().lead, near = (x, z) => Math.hypot(lead().pos.x - x, lead().pos.z - z), mem = () => F().mem || {}, n = () => Object.keys(mem()).length, dark = () => G.adv.f().hush && !G.adv.f().end, solo = () => !G.net()?.on, quiet = () => !G.story.cine && !G.story.song?.busy && !document.body.classList.contains('talking');
   R.count = n; R.pace = () => (n() >= 2 ? 1.15 : 1); R.might = () => (n() >= 6 ? 1 : 0); R.heart = () => (n() >= 4 ? 1 : 0);
 
@@ -120,6 +120,6 @@ export function createRoam(G) { // G: scene, adv, story, life, wild, core, plan,
     if ((look -= dt) < 0) { look = .5; const fx = -Math.sin(G.yaw()), fz = -Math.cos(G.yaw()); for (const k of LANDMARKS) { const q = P[k]; if (!q || seen()[k]) continue; const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz); if (d > 105 || d > 18 && (dx * fx + dz * fz) / d < .72 || !quiet() || G.wild.danger > 0 || race) continue; seen()[k] = 1; say(...SEEN[k]); nextTalk = Math.max(nextTalk, walked + 90); nextFind = Math.max(nextFind, walked + 120); G.save(); return; } }
     if (!quiet() || G.wild.danger > 0 || R.busy() || G.inTown?.(p)) return; const by = Math.min(...LANDMARKS.filter(k => P[k] && !mem()[k]).map(k => near(P[k].x, P[k].z)), 1e9); if (by < 45) return;
     if (walked > nextFind && solo()) { const l = [['star', fall, 1300, night() && !(G.day.rain > .2)], ['race', startRace, 1500, 1], ['hare', hareAt, 1100, !night()]].filter(q => q[3] && walked - (last[q[0]] ?? -1e9) > q[2]).sort((a, b) => (last[a[0]] ?? -1e9) - (last[b[0]] ?? -1e9)); for (const q of l) if (q[1]()) { last[q[0]] = walked; nextFind = walked + 480; nextTalk = Math.max(nextTalk, walked + 260); return; } nextFind = walked + 60; }
-    if (walked > nextTalk) { const f = F(); talkI = f.tk || 0; nextTalk = walked + 340 + Math.random() * 160; if (talkI < TALK.length) { say(...TALK[talkI]); f.tk = talkI + 1; } } };
+    if (walked > nextTalk) { const f = F(); talkI = f.tk || 0; nextTalk = walked + 340 + Math.random() * 160; if (talkI < TALK.length) { if (chat(...TALK[talkI])) f.tk = talkI + 1; else nextTalk = walked + 40; } } };
   return R;
 }
