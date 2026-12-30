@@ -61,11 +61,12 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #menu.on{display:flex} #slab.on{display:flex;flex-direction:row;justify-content:center;gap:22px;pointer-events:none;top:32%} #slab canvas{width:72px;height:72px}
 #mbtn{position:absolute;top:max(14px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));pointer-events:auto;font-size:15px;min-height:44px;padding:0 14px;opacity:.8}
 body:not(.touch) #btns{flex-direction:column;align-items:flex-end;flex-wrap:nowrap}
-body.touch #say{bottom:max(240px,31%)} body.touch #act{bottom:max(320px,42%)} @media(max-height:480px){body.touch #say{bottom:8%;width:46vw} body.touch #act{bottom:50%;left:34%} body.touch #say{left:32%} body.touch #btns{max-width:330px}}
+body.touch #say{bottom:max(152px,20%)} body.touch #act{bottom:max(272px,35%)} body.touch #run{display:none} #tools{position:absolute;top:calc(max(14px,env(safe-area-inset-top)) + 50px);right:max(16px,env(safe-area-inset-right));display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none} #tools button{pointer-events:auto;font-size:15px;min-height:44px;padding:0 12px;opacity:.8} #tools button[aria-pressed=true]{background:var(--gold);color:#1a1a2a} #bars.on~#tools,.page.on~#tools{visibility:hidden} @media(max-height:480px){#tools{flex-direction:row} body.touch #say{bottom:8%;width:46vw;left:32%} body.touch #act{bottom:34%;left:34%} body.touch #btns{max-width:330px} body.touch #toast{top:104px} body.touch #nav{width:42vw}}
 [hidden]{display:none!important}
 body:not(.touch) #btns button[data-k]::after{content:attr(data-k);margin-left:.55em;padding:0 .4em;border:1px solid currentColor;border-radius:4px;font-size:.78em;opacity:.75} body.touch #keys{display:none} body.talking #keys{visibility:hidden} body:not(.touch) #jump{display:none}
 #err{position:fixed;inset:auto 24px 24px;background:#5a1420;padding:14px;display:none}
 @media(max-height:480px){#title{gap:8px} #title h1{width:min(46vw,72vh)}} @media(orientation:portrait){#title{align-items:center} #title h1{width:min(86vw,560px);margin-top:2vh} #title nav{align-self:stretch}}
+@media(max-width:1060px){body:not(.touch) #say{left:calc(50vw - 110px);width:min(620px,calc(100vw - 270px))}} /* a narrow window: spoken lines keep clear of the buttons */
 @media(prefers-reduced-motion:reduce){#hud,#place{transition:none}}
 @media (max-width:560px) and (orientation:portrait){#nav{left:12px;transform:none;width:calc(100vw - 108px)} #goal{font-size:16px} #road{left:16px;right:auto;transform:none;width:calc(100vw - 150px);text-align:left} #hearts{top:calc(max(18px,env(safe-area-inset-top)) + 96px)} #boss{top:112px;width:calc(100vw - 40px)} #ear{top:calc(max(18px,env(safe-area-inset-top)) + 130px)} #echo{top:calc(max(18px,env(safe-area-inset-top)) + 154px)}}
 .mouse,.thumb{display:none} body.touch .thumb,body:not(.touch) .mouse{display:block}
@@ -87,7 +88,7 @@ body:not(.touch) #btns button[data-k]::after{content:attr(data-k);margin-left:.5
   <div id="stones" class="page"><b>Step through to</b><div></div><small>Tap here to stay</small></div>
   <div id="anvil" class="page"><b>Work the echoes</b><p></p><div></div><small>Tap here when you are done</small></div>
   <div id="book" class="page"><b></b><p></p><small>Tap to close</small></div>
-  <div id="card" class="page shade"><b>Home</b><p>It was never lost, and it was never metal. It was three people talking over each other, all the way down, until the dark gave up on hearing the end.</p><p>For Kyle, for Brady, and for Charlie.</p><small>Tap to keep wandering</small></div>
+  <div id="card" class="page shade"><b>Home</b><p>It was never lost, and it was never metal. It was three people talking over each other, all the way down, until the dark gave up on hearing the end.</p><p>For Kyle, for Emma, for Brady, and for Charlie.</p><small>Tap to keep wandering</small></div>
   <div id="say" class="shade" aria-live="polite"><span id="who"></span><span id="words"></span></div>
   <div id="keys" class="shade">W A S D to move, drag to look, hold Shift to run, Space to jump<br>E to use, Tab to switch between Dad and Brady, F for a light that finds hidden things, R to follow a road, J for the journal<br>T to do something together, X or click to swing, hold X to charge, V or right mouse to block, Space to dodge in a fight, H for your horse, C to dive, Esc for the menu</div>
   <button id="act" hidden><kbd>E</kbd><span></span></button>
@@ -140,6 +141,6 @@ body:not(.touch) #btns button[data-k]::after{content:attr(data-k);margin-left:.5
 <div id="err" role="alert"></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
 <script>addEventListener('error',e=>{if(e.target&&e.target.tagName==='LINK')return;const b=document.getElementById('err');b.style.display='block';b.textContent='The world could not be drawn: '+(e.message||'a file did not load')+'. Try reloading.'},true)</script>
-<script type="module" src="r36/main.js"></script>
+<script type="module" src="r37/main.js"></script>
 </body>
 </html>
