@@ -16,7 +16,7 @@ export class Ground {
   receive([k, m]) {
     const t = this.tiles.get(k); if (!t) return; const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(m.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(m.nor, 4, true)); g.setAttribute('color', new THREE.BufferAttribute(m.col, 4, true)); g.setIndex(new THREE.BufferAttribute(m.idx, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(this.N / 2, (m.lo + m.hi) / 2, this.N / 2), Math.hypot(this.N * .75, (m.hi - m.lo) / 2 + 1));
-    const o = new THREE.Mesh(g, this.mat), c = t.s / this.N; o.position.set(t.x, m.y, t.z); o.scale.set(c, m.ch, c); o.receiveShadow = true; o.castShadow = c <= 1; o.visible = false; o.matrixAutoUpdate = false; o.updateMatrix(); this.scene.add(o); t.mesh = o; t.wait = false; this.made++;
+    const o = new THREE.Mesh(g, this.mat), c = t.s / this.N; o.position.set(t.x, m.y, t.z); o.scale.set(c, m.ch, c); o.receiveShadow = true; o.castShadow = c <= 1 && m.steep > .4; /* ground this gentle never stands between the light and anything */ o.visible = false; o.matrixAutoUpdate = false; o.updateMatrix(); this.scene.add(o); t.mesh = o; t.wait = false; this.made++;
   }
   // Only looked over again when you have moved a little or new ground has come in, and new ground is taken in a piece or two a frame.
   update(p, all) {
@@ -25,7 +25,7 @@ export class Ground {
     this.px = p.x; this.py = p.y; this.pz = p.z; this.queue.length = 0; for (const t of this.tiles.values()) { t.was = t.mesh ? t.mesh.visible : false; t.show = false; }
     this.visit(this.root, p); for (const t of this.tiles.values()) if (t.mesh && t.was !== t.show) t.mesh.visible = t.show;
     this.queue.sort((a, b) => a.d - b.d); this.send();
-    if (this.frame - (this.swept || 0) > 60) { this.swept = this.frame; for (const [k, t] of this.tiles) if (t.mesh && this.frame - t.seen > 900) { this.scene.remove(t.mesh); t.mesh.geometry.dispose(); this.tiles.delete(k); } }
+    if (this.frame - (this.swept || 0) > 60) { this.swept = this.frame; for (const [k, t] of this.tiles) if ((t.mesh || !t.sent) && this.frame - t.seen > 900) { if (t.mesh) { this.scene.remove(t.mesh); t.mesh.geometry.dispose(); } this.tiles.delete(k); } }
     return this.queue.length + this.came.length;
   }
   away(n, p) { return Math.hypot(Math.max(n.x - p.x, 0, p.x - n.x - n.s), Math.max(n.z - p.z, 0, p.z - n.z - n.s), Math.max(0, p.y - 260) * .5); }
@@ -40,11 +40,13 @@ export class Ground {
 
 const up = (a, n) => { a.clearUpdateRanges(); a.addUpdateRange(0, n); a.needsUpdate = true; };
 const F = new THREE.Frustum(), PM = new THREE.Matrix4();
-export const setFrustum = cam => F.setFromProjectionMatrix(PM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+const FP = new Float64Array(16), was = new Float64Array(16); let looks = 0; // the four sides of the view, and how many different views there have been
+export const setFrustum = cam => { F.setFromProjectionMatrix(PM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const e = PM.elements; let same = true; for (let i = 0; i < 16; i++) if (was[i] !== e[i]) { was[i] = e[i]; same = false; } if (same) return; looks++; for (let i = 0; i < 4; i++) { const p = F.planes[i]; FP[i * 4] = p.normal.x; FP[i * 4 + 1] = p.normal.y; FP[i * 4 + 2] = p.normal.z; FP[i * 4 + 3] = p.constant; } };
 export class Crowd { // one model, many places; each place picks a level of detail every frame
-  constructor(scene, geos, dists, mat, { tint = false, shadow = 1, r, hide = 0 } = {}) { Object.assign(this, { scene, geos, dists, mat, tint, shadow, hide }); this.items = []; this.r = r ?? geos[0].boundingSphere.radius + geos[0].boundingSphere.center.length(); }
+  constructor(scene, geos, dists, mat, { tint = false, shadow = 1, r, hide = 0, lazy = false } = {}) { Object.assign(this, { scene, geos, dists, mat, tint, shadow, hide, lazy }); this.items = []; this.r = r ?? 1; this.own = r === undefined; }
   add(x, y, z, ry = 0, s = 1, c) { const co = Math.cos(ry) * s, si = Math.sin(ry) * s; this.items.push({ x, y, z, r: this.r * s, m: [co, 0, -si, 0, 0, s, 0, 0, si, 0, co, 0, x, y, z, 1], c: c || [1, 1, 1] }); }
   build() {
+    if (this.own) { const b = (this.geos[0].index ? this.geos[0] : this.geos[1]).boundingSphere; this.r = b.radius + b.center.length(); for (const it of this.items) it.r *= this.r; } // shapes may arrive after the places
     const n = Math.max(1, this.items.length); this.fades = [];
     this.meshes = this.geos.map((g, i) => {
       const a = new THREE.InstancedBufferAttribute(new Float32Array(n), 1); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aF', a); this.fades.push(a);
@@ -56,23 +58,27 @@ export class Crowd { // one model, many places; each place picks a level of deta
     });
     this.ns = new Int32Array(this.meshes.length); this.late = []; this.n = new Int32Array(this.meshes.length); return this;
   }
-  put(l, it, f, d) { if (d > 95) { this.late.push(l, it, f); return; } this.write(l, it, f); }
-  write(l, it, f) { const m = this.meshes[l], k = this.n[l]++; m.instanceMatrix.array.set(it.m, k * 16); this.fades[l].array[k] = f; if (this.tint) m.instanceColor.array.set(it.c, k * 3); }
+  // the places as plain numbers in one run of memory: thousands of them are looked at every frame
+  pack() { const I = this.items, n = I.length; this.src = I; this.cnt = n; this.at = new Float32Array(n * 4); this.mt = new Float32Array(n * 16); this.tn = this.tint ? new Float32Array(n * 3) : null; for (let i = 0; i < n; i++) { const it = I[i]; this.at[i * 4] = it.x; this.at[i * 4 + 1] = it.y; this.at[i * 4 + 2] = it.z; this.at[i * 4 + 3] = it.r; this.mt.set(it.m, i * 16); if (this.tn) this.tn.set(it.c, i * 3); } }
+  put(l, i, f, d) { if (d > 95) { const t = this.late, k = this.nl; t[k] = l; t[k + 1] = i; t[k + 2] = f; this.nl = k + 3; } else this.write(l, i, f); }
+  write(l, i, f) { const m = this.meshes[l], k = this.n[l]++, A = m.instanceMatrix.array, B = this.mt; for (let a = k * 16, b = i * 16, e = b + 16; b < e; a++, b++) A[a] = B[b]; this.fades[l].array[k] = f; if (this.tn) { const C = m.instanceColor.array, T = this.tn; C[k * 3] = T[i * 3]; C[k * 3 + 1] = T[i * 3 + 1]; C[k * 3 + 2] = T[i * 3 + 2]; } }
   // Near a change of detail both copies are drawn, each on part of the pixels, so one dissolves into the other.
   // sight: the line from camera to player; slim things standing right on it dissolve too.
   update(cam, sight) {
-    const n = this.n.fill(0), px = cam.x, py = cam.y, pz = cam.z, D = this.dists, P = F.planes, last = D.length - 1, late = this.late; late.length = 0;
-    for (const it of this.items) {
-      const dx = it.x - px, dy = it.y - py, dz = it.z - pz, d = Math.sqrt(dx * dx + dy * dy + dz * dz); if (d > D[last]) continue;
-      if (d > 12) { const slack = it.r + (d < 95 ? 16 : 0); let out = false; for (let i = 0; i < 4; i++) { const p = P[i]; if (p.normal.x * it.x + p.normal.y * it.y + p.normal.z * it.z + p.constant < -slack) { out = true; break; } } if (out) continue; }
-      if (this.hide && d < 34 && sight) {
-        const q = Math.max(0, Math.min(.85, (dx * sight.x + dz * sight.z) / (sight.x * sight.x + sight.z * sight.z))), wide = this.hide * (1 + 1.1 * Math.max(0, Math.min(1, (17 - d) / 7))), h = (Math.hypot(dx - q * sight.x, dz - q * sight.z) / wide - .55) / .45;
-        if (h <= .02) continue; if (h < 1) { let l = 0; while (d > D[l]) l++; this.put(l, it, h, d); continue; }
+    const D = this.dists, last = D.length - 1, first = this.lazy && !this.geos[0].index ? 1 : 0, hide = this.hide && sight ? this.hide : 0, sx = hide ? sight.x : 0, sz = hide ? sight.z : 0; let fresh = false;
+    if (this.items !== this.src || this.items.length !== this.cnt) { this.pack(); fresh = true; } if (!fresh && this.seen === looks && this.sx === sx && this.sz === sz && this.first === first) return; this.seen = looks; this.sx = sx; this.sz = sz; this.first = first; // nothing has moved since last time
+    const n = this.n.fill(0), px = cam.x, py = cam.y, pz = cam.z, P = FP, at = this.at, most = D[last] * D[last], N = this.cnt * 4; this.nl = 0;
+    for (let k = 0; k < N; k += 4) {
+      const x = at[k], y = at[k + 1], z = at[k + 2], dx = x - px, dy = y - py, dz = z - pz, dd = dx * dx + dy * dy + dz * dz; if (dd > most) continue; const d = Math.sqrt(dd), it = k >> 2;
+      if (d > 12) { const slack = -(at[k + 3] + (d < 95 ? 16 : 0)); if (P[0] * x + P[1] * y + P[2] * z + P[3] < slack || P[4] * x + P[5] * y + P[6] * z + P[7] < slack || P[8] * x + P[9] * y + P[10] * z + P[11] < slack || P[12] * x + P[13] * y + P[14] * z + P[15] < slack) continue; }
+      if (hide && d < 34) {
+        const q = Math.max(0, Math.min(.85, (dx * sx + dz * sz) / (sx * sx + sz * sz))), wide = hide * (1 + 1.1 * Math.max(0, Math.min(1, (17 - d) / 7))), u = dx - q * sx, w = dz - q * sz, h = (Math.sqrt(u * u + w * w) / wide - .55) / .45;
+        if (h <= .02) continue; if (h < 1) { let l = first; while (d > D[l]) l++; this.put(l, it, h, d); continue; }
       }
-      let l = 0; while (d > D[l]) l++; const f = (D[l] - d) / (D[l] * .22);
+      let l = first; while (d > D[l]) l++; const f = (D[l] - d) / (D[l] * .22);
       if (f >= 1) this.put(l, it, 0, d); else { this.put(l, it, Math.max(f, .001), d); if (l < last) this.put(l + 1, it, -Math.max(f, .001), d); }
     }
-    this.ns.set(n); for (let i = 0; i < late.length; i += 3) this.write(late[i], late[i + 1], late[i + 2]);
+    const late = this.late; this.ns.set(n); for (let i = 0; i < this.nl; i += 3) this.write(late[i], late[i + 1], late[i + 2]);
     this.meshes.forEach((m, i) => { m.count = n[i]; m.visible = n[i] > 0; if (!n[i]) return; up(m.instanceMatrix, n[i] * 16); up(this.fades[i], n[i]); if (this.tint) up(m.instanceColor, n[i] * 3); });
   }
 }

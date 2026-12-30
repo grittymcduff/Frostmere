@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { furnishCabin } from './craft.js';
 import * as M from './models.js';
-import { mesh, blockMaterial } from './voxel.js';
+import { mesh, meshLater, blockMaterial } from './voxel.js';
 const $ = i => document.getElementById(i), V = (x, y, z) => new THREE.Vector3(x, y, z), ease = t => t * t * (3 - 2 * t);
 export const ORDER = [2, 0, 3]; // mountain, sun, eye
 const KEEP = [['Tin soldier', 'Left behind at an old camp.', -66, -132], ["Miller's weight", 'Brass, and heavier than it looks.', 304, -393], ['Coin of two kings', 'Two faces, both scratched out.', 86.5, -538], ['A very good bone', "Found outside Charlie's.", 55, -565], ["Fisher's whistle", 'Still plays one note.', 187, -969], ['Bell clapper', 'From a bell that no longer hangs.', 97, -858], ['Checkpoint seal', "Wax from the King's Road.", 193, -1291], ['Blue rose', 'It grows only in the castle garden.', 474, -1370]];
@@ -10,12 +10,12 @@ const KEEP = [['Tin soldier', 'Left behind at an old camp.', -66, -132], ["Mille
 export function createStory(G) {
   const { scene, core, rect, G2, groundAt, audio } = G, C = core.CABIN, RX = core.RUINS.x, RZ = core.RUINS.z;
   const S = { stage: 0, items: [], pil: [0, 1, 1] }, mats = {}, mat = (g, o = {}) => (mats[g + JSON.stringify(o)] ||= blockMaterial({ grain: g, glow: 1.4, ...o }));
-  const add = (m, x, y, z, ry = 0, o) => { const q = new THREE.Mesh(mesh(m.vox, m.size, m.origin), mat(m.size, o)); q.position.set(x, y, z); q.rotation.y = ry; q.castShadow = q.receiveShadow = true; scene.add(q); return q; };
+  const add = (m, x, y, z, ry = 0, o) => { const q = new THREE.Mesh(meshLater(m.vox, m.size, m.origin), mat(m.size, o)); q.position.set(x, y, z); q.rotation.y = ry; q.castShadow = q.receiveShadow = true; scene.add(q); return q; };
   const near = (a, x, z) => Math.hypot(a.pos.x - x, a.pos.z - z);
 
   // ---- the cabin ----
   const cab = M.cabin(), cy = 98.27, fy = cy + .25; add({ ...cab, vox: cab.bare }, C.x, cy, C.z, 0, { moss: 0 }); G.scene.add(furnishCabin(C.x - 4.5, cy + .25, C.z - 3.75)); G.solid(cab, C.x, cy, C.z); const fade = { value: 0 };
-  const roof = new THREE.Mesh(mesh(cab.roof.vox, .25, cab.roof.origin), blockMaterial({ grain: .25, uF: fade })); roof.position.set(C.x, cy, C.z); roof.castShadow = roof.receiveShadow = true; scene.add(roof); G.smokes.unshift([C.x + cab.smoke[0], cy + cab.smoke[1], C.z + cab.smoke[2]]);
+  const roof = new THREE.Mesh(meshLater(cab.roof.vox, .25, cab.roof.origin), blockMaterial({ grain: .25, uF: fade })); roof.position.set(C.x, cy, C.z); roof.castShadow = roof.receiveShadow = true; scene.add(roof); G.smokes.unshift([C.x + cab.smoke[0], cy + cab.smoke[1], C.z + cab.smoke[2]]);
   const L = (i, k) => [C.x + (i - 18) * .25, C.z + (k - 15) * .25], wallR = (i0, k0, i1, k1) => { const a = L(i0, k0), b = L(i1, k1); return rect((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, b[0] - a[0], b[1] - a[1], 'cabin'); };
   for (const w of [[0, 0, 15, 2], [21, 0, 36, 2], [0, 0, 2, 30], [34, 0, 36, 30], [0, 28, 36, 30], [29, 12, 34, 22], [2, 18, 11, 25], [2, 4, 11, 9], [22, 23, 29, 28], [13, 26, 21, 28]]) wallR(...w);
   const door = add(M.cabinDoor(), L(15, 0)[0], fy, L(0, 1)[1]), doorR = wallR(15, 0, 21, 2);
@@ -45,7 +45,7 @@ export function createStory(G) {
   // ---- words on screen ----
   let lines = [], lineT = 0; const speaker = n => { const c = G.chars(); return n === 'Dad' ? c.dad : n === 'Brady' ? c.brady : G.adv?.people[n]; };
   const show = () => { const l = lines[0]; if (l) { const s = speaker(l[0]); if (s?.face) s.face.talk = .5 + l[1].length * .045; } $('say').style.opacity = l ? 1 : 0; document.body.classList.toggle('talking', !!l); if (l) { l[2]?.(); $('who').textContent = l[0]; $('words').textContent = l[1].replace(/'/g, '’'); lineT = 1.7 + l[1].length * .058; } };
-  const hushed = () => { lines = []; show(); }; const say = (...l) => { const idle = !lines.length; lines.push(...l); if (idle) show(); };
+  const hushed = () => { lines = []; show(); }; const say = (...l) => { if (l.length === 1 && !l[0][0] && lines.some(q => q[1] === l[0][1])) return; const idle = !lines.length; lines.push(...l); if (idle) show(); };
   let toastT = 0; const toast = (a, b) => { $('toast').querySelector('b').textContent = a; $('toast').querySelector('span').textContent = b; $('toast').style.opacity = 1; toastT = 4.5; };
 
   // ---- cameras that tell the story ----
@@ -83,7 +83,7 @@ export function createStory(G) {
     if (s >= 2 && s < 5) pils.forEach((p, i) => o.push({ x: p.x, z: p.z, r: 2.1, who: 'dad', label: 'Turn the pillar', go: () => turnP(i) }));
     if (s === 5) o.push({ x: RX, z: RZ + 27, r: 2.8, who: 'brady', label: 'Set the stone in the altar', go: light });
     return [...(G.life ? G.life.spots() : []), ...(G.tale ? G.tale.spots() : []), ...(G.adv.cur ? G.adv.spots() : [...o, ...(s >= 1 ? G.adv.spots() : [])]), ...(G.wild ? G.wild.spots() : []), ...(api.roam ? api.roam.spots() : []), ...(api.song ? api.song.spots() : []), ...(api.garden ? api.garden.spots() : []), ...(api.board ? api.board.spots() : []), ...(api.mend ? api.mend.spots() : []), ...(api.halls ? api.halls.spots() : []), ...(G.hush ? G.hush.spots() : [])]; };
-  const choose = () => { const { lead, brady, dad } = G.chars(); cur = null; if (!cine && busy <= 0) { let b = 1e9; for (const s of spots()) { const o = lead === dad ? brady : dad, d = s.who ? Math.min(near(lead, s.x, s.z), near(o, s.x, s.z) + .3) : near(lead, s.x, s.z), pick = heldT > 0 && s.label === held ? d * .1 : d + (s.low ? 50 : 0) + (s.soft || 0); if (pick < b && d < s.r * (heldT > 0 && s.label === held ? 2.4 : 1) && (s.y === undefined || Math.abs(s.y - lead.pos.y) < 2.5)) { b = pick; cur = s; } } } if (cur && lines.length && cur.label.startsWith('Talk')) cur = null; return cur; };
+  const choose = () => { const { lead, brady, dad } = G.chars(); cur = null; if (!cine && busy <= 0) { let b = 1e9; for (const s of spots()) { const o = lead === dad ? brady : dad, d = s.who ? Math.min(near(lead, s.x, s.z), near(o, s.x, s.z) + .3) : near(lead, s.x, s.z), pick = heldT > 0 && s.label === held ? d * .1 + (s.low ? 50 : 0) + (s.soft || 0) : d + (s.low ? 50 : 0) + (s.soft || 0); if (pick < b && d < s.r * (heldT > 0 && s.label === held ? 2.4 : 1) && (s.y === undefined || Math.abs(s.y - lead.pos.y) < 2.5)) { b = pick; cur = s; } } } if (cur && lines.length && cur.label.startsWith('Talk')) cur = null; return cur; };
   let cur = null, busy = 0, held = '', heldT = 0; const act = cam => { if (!cur && lines.length && !cine) { lines.shift(); show(); return; } if (!cur || cine || busy > 0) return; const { who } = G.chars(); if (cur.who && cur.who !== who) { if (G.net?.on) { say(['', `This needs ${cur.who === 'dad' ? 'Dad' : 'Brady'}.`]); return; } held = cur.label; heldT = 8; G.swap(); return; } busy = cur.quick ? .15 : 1.1; const c = cur; cur = null; c.go(cam); };
   // the light goes to the closest thing worth finding
   const find = () => { const { lead, brady, wisp } = G.chars(); if (cine || S.stage === 0) return; G.net?.claim(); if (G.wild?.barkAt()) return; const inR = !!G.adv.cur; const lost = G.life ? G.life.boxes.filter(b => (b.room || null) === (G.adv.cur?.id || null) && !b.open() && !b.give).map(b => [near(lead, b.f[0], b.f[1]) * 1.1, b.f[0], b.f[1], { run: () => {} }]) : []; const c = inR ? lost : [...lost, keeps.filter(k => !S.items.includes(k.i))

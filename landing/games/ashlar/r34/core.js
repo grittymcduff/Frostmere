@@ -77,7 +77,7 @@ export function makeCore() {
       const m = ss(0.3, 1.7, t);
       if (m > 0) h += m * (90 + 620 * ridge(x * 0.00085 + 3.3, z * 0.00085 + 1.7, 6));
     }
-    const pd = hypot((x + 150) / 1150, (z + 4150) / 900);
+    const pu = (x + 150) / 1150, pv = (z + 4150) / 900, pd = sqrt(pu * pu + pv * pv);
     if (pd < 1.3) h += 780 * Math.pow(max(0, 1 - pd / 1.3), 1.25) * (0.62 + 0.6 * ridge(x * 0.0016, z * 0.0016, 5));
     // the overlook ridge
     const w = (noise(x * 0.02, 3.1) - 0.5) * 26;
@@ -98,7 +98,7 @@ export function makeCore() {
       h = max(h, min(lift, TOP));
     }
     // the ruin hill
-    const rd = hypot(x - RUINS.x, (z - RUINS.z) * 1.15) / 250 + (noise(x * 0.018, z * 0.018) - 0.5) * 0.22;
+    const ru = x - RUINS.x, rw = (z - RUINS.z) * 1.15, rd = sqrt(ru * ru + rw * rw) / 250 + (noise(x * 0.018, z * 0.018) - 0.5) * 0.22;
     if (rd < 1) { const k = 1 - ss(0.3, 0.86, rd); h = max(h, lerp(h, 118, k) + (noise(x / 8, z / 8) - 0.5) * 14 * sin(k * PI)); }
     return h;
   };
@@ -138,13 +138,13 @@ export function makeCore() {
   const marks = new Map(), M0 = { w: 99, y: 0, p: 99, t: 99, f: 99, fy: 0, c: 99 }, mk = (i, j) => i * 8192 + j;
   const stamp = list => { for (const s of list) { const r = s[5] === 2 || s[5] === 3 ? 2 : 4; for (let i = floor((s[0] - s[2] - r) / 16); i <= floor((s[0] + s[2] + r) / 16); i++) for (let j = floor((s[1] - s[3] - r) / 16); j <= floor((s[1] + s[3] + r) / 16); j++) { const k = mk(i, j); marks.has(k) ? marks.get(k).push(s) : marks.set(k, [s]); } } };
   const mark = (x, z) => {
-    M0.w = M0.p = M0.t = M0.f = M0.c = 99; const l = marks.get(mk(floor(x / 16), floor(z / 16))); if (!l) return M0;
-    for (const s of l) {
-      const dx = abs(x - s[0]) - s[2], dz = abs(z - s[1]) - s[3], k = s[5];
-      if (k === 2 || k === 3) { const d = hypot(x - s[0], z - s[1]) - s[2]; if (k === 2) { if (d < M0.p) M0.p = d; } else if (d < M0.t) M0.t = d; }
-      else { const d = dx > 0 && dz > 0 ? hypot(dx, dz) : max(dx, dz); if (k === 6) { if (d < M0.c) M0.c = d; } else if (k === 5) { if (d < M0.f) { M0.f = d; M0.fy = s[4]; } } else if (d < M0.w) { M0.w = d; M0.y = s[4]; M0.k = k; } }
+    let w = 99, p = 99, t = 99, f = 99, c = 99; const l = marks.get(mk(floor(x / 16), floor(z / 16)));
+    if (l) for (let i = 0; i < l.length; i++) {
+      const s = l[i], ex = x - s[0], ez = z - s[1], k = s[5];
+      if (k === 2 || k === 3) { const d = sqrt(ex * ex + ez * ez) - s[2]; if (k === 2) { if (d < p) p = d; } else if (d < t) t = d; }
+      else { const dx = abs(ex) - s[2], dz = abs(ez) - s[3], d = dx > 0 && dz > 0 ? sqrt(dx * dx + dz * dz) : max(dx, dz); if (k === 6) { if (d < c) c = d; } else if (k === 5) { if (d < f) { f = d; M0.fy = s[4]; } } else if (d < w) { w = d; M0.y = s[4]; M0.k = k; } }
     }
-    return M0;
+    M0.w = w; M0.p = p; M0.t = t; M0.f = f; M0.c = c; return M0;
   };
   // soft dark contact under walls and trunks, in a few flat steps so faces still merge
   const contact = (x, z) => { const m = mark(x, z); let k = 1; if (m.k !== 5 && m.w > -.6 && m.w < 1.6) k = .56 + .44 * max(0, m.w) / 1.6; if (m.t < 1.5) k = min(k, .66 + .34 * max(0, m.t) / 1.5); return min(1, floor(k * 8 + .5) / 8); };
@@ -178,16 +178,17 @@ export function makeCore() {
     const s = max(cell, 0.25), v = hash(floor(x / s), floor(z / s)), n = noise(x * 0.03, z * 0.03);
     const rd = roadD(x, z), rv = rivD(x, z);
     if (h < 7.6 && rv < 8) return v < 0.5 ? R[1] : v < 0.8 ? [150, 138, 108] : R[3];
-    if (rd < 0.2 + v * 0.9 && (z > 24 || (z > 14 && v < 0.4))) return v < 0.12 ? C[3] : v < 0.3 ? G[3] : D[v < 0.65 ? 0 : 1];
+    if (rd < 0.2 + v * 0.9 && (z > 24 || (z > 14 && v < 0.4))) return v < 0.3 ? G[3] : D[v < 0.65 ? 0 : 1];
     const mk1 = mark(x, z), dw = mk1.k === 5 ? 99 : mk1.w, dp = mk1.p, dt = mk1.t;
     if (cell > 1.1) { if (rd < 0.2 + v * 0.9) return C[(v * 37 % 4) | 0]; }
     else if (rd < 0.75) { // laid paving in courses, with a kerb along both sides
+      if (z > 24) return D[v < 0.6 ? 0 : 1]; // the woodland trail is bare earth to its edge
       if (rd > 0.2) return v < 0.5 ? R[1] : R[3];
       const j = floor(z), i = floor((x + (j & 1) * 0.5)), q = hash(i, j + 31); return q < 0.07 && v < 0.5 ? R[0] : C[(q * 37 % 4) | 0];
     }
     if (dw < 3 && h < 200) { // trodden, stony ground around the foot of a wall
       if (dw < 0.55) return v < 0.45 ? R[1] : v < 0.8 ? R[3] : D[1];
-      if (dw < 0.8 + 0.9 * noise(x * 0.5, z * 0.5) + v * 0.3) return mk1.k === 4 ? R[(v * 53 % 4) | 0] : v < 0.3 ? C[3] : D[v < 0.7 ? 0 : 1];
+      if (dw < 0.8 + 0.9 * noise(x * 0.5, z * 0.5) + v * 0.3) return mk1.k === 4 ? R[(v * 53 % 4) | 0] : D[v < 0.7 ? 0 : 1];
     }
     if (dp < 0) return v < 0.72 ? C[(hash(floor(x), floor(z)) * 37 % 4) | 0] : D[1];
     if (dt < 0.35 + v * 0.5) return D[v < 0.5 ? 0 : 1];
@@ -196,7 +197,7 @@ export function makeCore() {
     if (slope > 1.05 + (noise(x * 0.4, z * 0.4) - 0.5) * 0.7) return h < 240 && noise(x * 0.075, z * 0.075) * 0.6 + noise(x * 0.33 + 5, z * 0.33) * 0.4 > 0.60 ? G[3] : R[(noise(x * 0.12 + 8, z * 0.12) * 3.99) | 0];
     const c = crop(x, z);
     if (c) { const row = floor(z / max(1, cell)) & 1, q = CROPS[c - 1]; if (cell > .6) return c === 4 ? D[row] : row ? q : D[1]; return row && c !== 4 ? [(q[0] + D[0][0] * 5) / 6, (q[1] + D[0][1] * 5) / 6, (q[2] + D[0][2] * 5) / 6] : D[row]; } // close by it is tilled earth, and real plants stand in it
-    if (rd < 7 && h < 40 && z < -300 && noise(x * 0.23 + 7, z * 0.23) > 0.60 + rd * 0.035 && v < 0.8) return v < 0.16 ? C[3] : D[v < 0.5 ? 0 : 1];
+    if (rd < 7 && h < 40 && z < -300 && noise(x * 0.23 + 7, z * 0.23) > 0.60 + rd * 0.035 && v < 0.8) return D[v < 0.5 ? 0 : 1];
     if (rv < 0.9 + v || (rv < 6 && v < 0.8 && noise(x * 0.27 + 9, z * 0.27) > 0.54 + rv * 0.03)) return R[(v * 40 % 4) | 0];
     if (h > 210) return v < ss(210, 330, h) ? R[(v * 53 % 4) | 0] : G[3];
     { const dr = noise(x * 0.045 + 40, z * 0.045), f = noise(x * 0.31 + 11, z * 0.31); if (dr < 0.44 && f > 0.50 && v < 0.55) return f > 0.70 && v < 0.24 ? D[v < 0.12 ? 0 : 1] : G[4]; if (dr > 0.56 && f < 0.40 && v < 0.7) return G[5]; } // dry patches with earth showing, and clover in the damp ones
@@ -208,7 +209,7 @@ export function makeCore() {
     const M = N + 5, F = new Float32Array(M * M), K = new Float32Array(M * M * 3);
     for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) F[j * M + i] = height(ox + (i - 2) * cell, oz + (j - 2) * cell);
     for (let j = 1; j < M - 1; j++) for (let i = 1; i < M - 1; i++) { const k = j * M + i, x = ox + (i - 2) * cell, z = oz + (j - 2) * cell, gx = (F[k + 1] - F[k - 1]) / (2 * cell), gz = (F[k + M] - F[k - M]) / (2 * cell), c = colour(x + .01, z + .01, F[k], max(abs(gx), abs(gz)), cell); let m = 1; if (cell >= 2) { const l = 1 / sqrt(gx * gx + gz * gz + 1); m = lerp(1, 0.7 + 0.55 * clamp((gx * 0.8 + 0.5 - gz * 0.12) * l, 0, 1), min(1, cell / 8)); } else m = contact(x, z); K[k * 3] = c[0] * m; K[k * 3 + 1] = c[1] * m; K[k * 3 + 2] = c[2] * m; }
-    const n = N + 3, V = n * n, pos = new Float32Array(V * 3), nor = new Int8Array(V * 4), col = new Uint8Array(V * 4); let lo = 1e9; for (const h of F) lo = min(lo, h); lo = floor(lo) - 8; const drop = 1 + min(12, cell * .6) / cell;
+    const n = N + 3, V = n * n, pos = new Float32Array(V * 3), nor = new Int8Array(V * 4), col = new Uint8Array(V * 4); let lo = 1e9, steep = 0; for (const h of F) lo = min(lo, h); for (let j = 1; j < M - 2; j++) for (let i = 1; i < M - 2; i++) { const k = j * M + i, s = max(abs(F[k + 1] - F[k]), abs(F[k + M] - F[k])); if (s > steep) steep = s; } lo = floor(lo) - 8; const drop = 1 + min(12, cell * .6) / cell;
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
       const I = clamp(i, 1, N + 1), J = clamp(j, 1, N + 1), k = (J + 1) * M + I + 1, v = j * n + i, edge = i !== I || j !== J;
       pos[v * 3] = I - 1; pos[v * 3 + 1] = (F[k] + UP - lo) / cell - (edge ? drop : 0); pos[v * 3 + 2] = J - 1;
@@ -217,7 +218,7 @@ export function makeCore() {
     }
     const idx = new Uint16Array((n - 1) * (n - 1) * 6); let e = 0;
     for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) { const a = j * n + i, b = a + 1, c = a + n, d = c + 1; if (abs(pos[a * 3 + 1] - pos[d * 3 + 1]) < abs(pos[b * 3 + 1] - pos[c * 3 + 1])) { idx[e++] = a; idx[e++] = c; idx[e++] = d; idx[e++] = a; idx[e++] = d; idx[e++] = b; } else { idx[e++] = a; idx[e++] = c; idx[e++] = b; idx[e++] = b; idx[e++] = c; idx[e++] = d; } }
-    return { pos, nor, col, idx, y: lo, ch: cell };
+    return { pos, nor, col, idx, y: lo, ch: cell, steep: steep / cell };
   };
 
   return { UP, stamp, mark, height, natural, roadD, rivD, crop, noise, fbm, hash, ss, clamp, lerp, chunk, paths, PLAZAS, WATER, FLOOR, TOP, CASTLE, RUINS, CABIN, fields: { fRiv, fRoad, S, X0, Z0, NX, NZ } };

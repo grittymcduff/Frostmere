@@ -31,7 +31,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix
 float fb(vec2 p){ float s = 0., a = .5; for(int i=0;i<5;i++){ s += a*vn(p); p = p*2.03+17.; a *= .5; } return s; }`;
 
 export function sky() {
-  const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { uT: clock, ...env },
+  const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { uT: clock, ...env },
     vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position.z = gl_Position.w; }',
     fragmentShader: `varying vec3 d; uniform float uT; ${AIR} ${NOISE}
     uniform vec3 uTop, uLow, uEdge, uCloudA, uCloudB, uMoon; uniform float uCover, uNight, uFlash;
@@ -50,7 +50,7 @@ export function sky() {
       cc += uWarm * vec3(1.,.6,.4) * pow(s, 9.) * .7 * day * (1. - uCover) + vec3(.8,.85,1.1) * uFlash * (.4 + n);
       c = mix(c, cc, cl * smoothstep(.015, .13, r.y) * (.92 - uNight * .25 * (1. - uCover)));
       gl_FragColor = vec4(c, 1.); }` });
-  const g = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 24), m); g.frustumCulled = false; g.renderOrder = -10; return g;
+  const g = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 24), m); g.frustumCulled = false; g.renderOrder = 10; return g; // painted after the solid world, only where nothing stands in front of it
 }
 export function water(core) {
   const f = core.fields, t = new THREE.DataTexture(f.fRiv, f.NX, f.NZ, THREE.RedFormat, THREE.FloatType); t.needsUpdate = true; t.magFilter = t.minFilter = THREE.NearestFilter;
@@ -112,9 +112,9 @@ export function flags(list) { // [x, y, z, length, height]
   const NX = 24, NY = 6, pos = [], cen = [], uv = [], ix = [];
   for (const [X, Y, Z, L, H] of list) { const b = pos.length / 3; for (let i = 0; i <= NX; i++) for (let j = 0; j <= NY; j++) { pos.push(X, Y, Z); cen.push(i / NX * L, -j / NY * H, 0, i / NX); uv.push(i / NX, j / NY); if (i < NX && j < NY) { const a = b + i * (NY + 1) + j; ix.push(a, a + 1, a + NY + 1, a + 1, a + NY + 2, a + NY + 1); } } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('cen', new THREE.Float32BufferAttribute(cen, 4)); g.setIndex(ix);
-  const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uT: clock, ...env }, vertexShader: `attribute vec4 cen; uniform float uT, uDay; uniform vec3 uLight; varying vec3 w; varying vec2 vU; varying float lt; void main(){ float u = cen.w, q = uT * 4.2 - u * 7. + position.x * .7; vec3 p = position + vec3(cen.x * .95, cen.y - u * u * cen.x * .12 + sin(q * .8) * u * cen.x * .06, sin(q + cen.y * .25) * u * cen.x * .20);
-      vec3 n = normalize(vec3(-cos(q + cen.y * .25) * (.25 + u) * .9, 0., 1.)); lt = (.52 + .70 * abs(dot(n, uLight)) + .12 * n.x) * mix(.14, 1., uDay); vU = uv; w = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
-    fragmentShader: `varying vec3 w; varying vec2 vU; varying float lt; ${AIR} void main(){ float y = abs(vU.y - .5), cut = .72 + y * .56; if (vU.x > cut) discard; float edge = min(min(.5 - y, (cut - vU.x) * 1.7), 1.), d = abs(vU.x - .36) * 2.4 + y; float gold = max(1. - smoothstep(.075, .09, edge), max(smoothstep(.20, .215, d) * (1. - smoothstep(.27, .285, d)), 1. - smoothstep(.07, .085, d))); vec3 c = mix(vec3(.025,.075,.42), vec3(.86,.55,.10), gold); gl_FragColor = vec4(atmos(c * lt, w, cameraPosition), 1.); }` });
+  const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uT: clock, ...env }, vertexShader: `attribute vec4 cen; uniform float uT, uDay; uniform vec3 uLight; varying vec3 w; varying vec2 vU; varying float lt; void main(){ float u = cen.w, q = uT * 4.2 - u * 7. + position.x * .7; vec3 p = position + vec3(cen.x * .95, cen.y - u * u * cen.x * .12 + sin(q * .8) * u * cen.x * .06, (sin(q + cen.y * .25) * .20 + sin(q * 2.3 + cen.y * .55) * .055) * u * cen.x);
+      vec3 n = normalize(vec3(-cos(q + cen.y * .25) * (.25 + u) * .9, 0., 1.)); { float s1 = cos(q + cen.y * .25) * u, s2 = cos(q * 2.3 + cen.y * .55) * u; n = normalize(vec3(-(s1 * .75 + s2 * .40), .15 - .3 * u, 1.)); lt = (.44 + .62 * abs(dot(n, uLight)) + .30 * s1 + .16 * s2) * mix(.14, 1., uDay); } vU = uv; w = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
+    fragmentShader: `varying vec3 w; varying vec2 vU; varying float lt; ${AIR} void main(){ float y = abs(vU.y - .5), cut = .72 + y * .56; if (vU.x > cut) discard; float edge = min(min(.5 - y, (cut - vU.x) * 1.7), 1.), d = length(vec2((vU.x - .34) * 2.6, vU.y - .5)); vec2 b = vec2((vU.x - .34) * 2.6, .5 - vU.y); float bell = max(abs(b.x) - mix(.135, .055, smoothstep(-.12, .10, b.y)), abs(b.y - .005) - .125), wv = .93 + .07 * sin(vU.x * 260.) * sin(vU.y * 110.); float gold = max(1. - smoothstep(.075, .09, edge), max(smoothstep(.235, .25, d) * (1. - smoothstep(.29, .305, d)), 1. - smoothstep(.0, .012, bell))); vec3 c = mix(vec3(.025,.075,.42), vec3(.86,.55,.10), gold); gl_FragColor = vec4(atmos(c * lt * wv, w, cameraPosition), 1.); }` });
   const o = new THREE.Mesh(g, m); o.frustumCulled = false; return o;
 }
 export const FINAL = { uniforms: { tDiffuse: { value: null }, uS: { value: new THREE.Vector3() }, uA: { value: .86 }, uCool: { value: 0 }, uUnder: { value: 0 }, uTime: { value: 0 }, tDepth: { value: null }, uAO: { value: 0 }, uP: { value: new THREE.Vector4(1, 1, .3, 9000) } },
