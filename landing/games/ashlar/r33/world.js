@@ -1,11 +1,12 @@
 // Ground tiles that sharpen as you get near, and crowds of repeated models drawn at the right detail.
 import * as THREE from 'three';
 import { makeCore } from './core.js';
+import { landMaterial } from './land.js';
 import { blockMaterial } from './voxel.js';
 
 export class Ground {
   constructor(scene, Q) {
-    this.scene = scene; this.N = Q.cells; this.split = Q.split; this.cell = Q.cell; this.mat = blockMaterial({ grain: Q.cell > .3 ? .25 : .2, world: true, moss: .5, cob: .23 }); this.tiles = new Map(); this.busy = 0; this.queue = []; this.came = []; this.made = 0; this.px = 1e9;
+    this.scene = scene; this.N = Q.cells; this.split = Q.split; this.cell = Q.cell; this.mat = landMaterial(blockMaterial({ grain: Q.cell > .3 ? .25 : .2, world: true, moss: .5, cob: .23 })); this.tiles = new Map(); this.busy = 0; this.queue = []; this.came = []; this.made = 0; this.px = 1e9;
     const src = `const core=(${makeCore.toString()})();onmessage=e=>{if(e.data.stamp){core.stamp(e.data.stamp);return}const [k,x,z,c,n]=e.data;const m=core.chunk(x,z,c,n);let a=1e9,b=-1e9;for(let i=1;i<m.pos.length;i+=3){const y=m.pos[i];if(y<a)a=y;if(y>b)b=y}m.lo=a;m.hi=b;postMessage([k,m],[m.pos.buffer,m.nor.buffer,m.col.buffer,m.idx.buffer])}`;
     const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
     this.workers = Array.from({ length: Q.workers }, () => { const w = new Worker(url); w.load = 0; w.onmessage = e => { w.load--; this.came.push(e.data); }; return w; });

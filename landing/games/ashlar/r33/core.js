@@ -178,16 +178,17 @@ export function makeCore() {
     const s = max(cell, 0.25), v = hash(floor(x / s), floor(z / s)), n = noise(x * 0.03, z * 0.03);
     const rd = roadD(x, z), rv = rivD(x, z);
     if (h < 7.6 && rv < 8) return v < 0.5 ? R[1] : v < 0.8 ? [150, 138, 108] : R[3];
-    if (rd < 0.2 + v * 0.9 && (z > 24 || (z > 14 && v < 0.4))) return v < 0.12 ? C[3] : v < 0.3 ? G[3] : D[v < 0.65 ? 0 : 1];
+    if (rd < 0.2 + v * 0.9 && (z > 24 || (z > 14 && v < 0.4))) return v < 0.3 ? G[3] : D[v < 0.65 ? 0 : 1];
     const mk1 = mark(x, z), dw = mk1.k === 5 ? 99 : mk1.w, dp = mk1.p, dt = mk1.t;
     if (cell > 1.1) { if (rd < 0.2 + v * 0.9) return C[(v * 37 % 4) | 0]; }
     else if (rd < 0.75) { // laid paving in courses, with a kerb along both sides
+      if (z > 24) return D[v < 0.6 ? 0 : 1]; // the woodland trail is bare earth to its edge
       if (rd > 0.2) return v < 0.5 ? R[1] : R[3];
       const j = floor(z), i = floor((x + (j & 1) * 0.5)), q = hash(i, j + 31); return q < 0.07 && v < 0.5 ? R[0] : C[(q * 37 % 4) | 0];
     }
     if (dw < 3 && h < 200) { // trodden, stony ground around the foot of a wall
       if (dw < 0.55) return v < 0.45 ? R[1] : v < 0.8 ? R[3] : D[1];
-      if (dw < 0.8 + 0.9 * noise(x * 0.5, z * 0.5) + v * 0.3) return mk1.k === 4 ? R[(v * 53 % 4) | 0] : v < 0.3 ? C[3] : D[v < 0.7 ? 0 : 1];
+      if (dw < 0.8 + 0.9 * noise(x * 0.5, z * 0.5) + v * 0.3) return mk1.k === 4 ? R[(v * 53 % 4) | 0] : D[v < 0.7 ? 0 : 1];
     }
     if (dp < 0) return v < 0.72 ? C[(hash(floor(x), floor(z)) * 37 % 4) | 0] : D[1];
     if (dt < 0.35 + v * 0.5) return D[v < 0.5 ? 0 : 1];
@@ -195,8 +196,8 @@ export function makeCore() {
     if (h > snow) return slope > 1.9 ? R[v < 0.5 ? 0 : 1] : W[v < 0.7 ? 0 : 1];
     if (slope > 1.05 + (noise(x * 0.4, z * 0.4) - 0.5) * 0.7) return h < 240 && noise(x * 0.075, z * 0.075) * 0.6 + noise(x * 0.33 + 5, z * 0.33) * 0.4 > 0.60 ? G[3] : R[(noise(x * 0.12 + 8, z * 0.12) * 3.99) | 0];
     const c = crop(x, z);
-    if (c) { const row = floor(z / max(1, cell)) & 1; return c === 4 ? D[row] : row ? CROPS[c - 1] : G[1]; }
-    if (rd < 7 && h < 40 && z < -300 && noise(x * 0.23 + 7, z * 0.23) > 0.60 + rd * 0.035 && v < 0.8) return v < 0.16 ? C[3] : D[v < 0.5 ? 0 : 1];
+    if (c) { const row = floor(z / max(1, cell)) & 1, q = CROPS[c - 1]; if (cell > .6) return c === 4 ? D[row] : row ? q : D[1]; return row && c !== 4 ? [(q[0] + D[0][0] * 5) / 6, (q[1] + D[0][1] * 5) / 6, (q[2] + D[0][2] * 5) / 6] : D[row]; } // close by it is tilled earth, and real plants stand in it
+    if (rd < 7 && h < 40 && z < -300 && noise(x * 0.23 + 7, z * 0.23) > 0.60 + rd * 0.035 && v < 0.8) return D[v < 0.5 ? 0 : 1];
     if (rv < 0.9 + v || (rv < 6 && v < 0.8 && noise(x * 0.27 + 9, z * 0.27) > 0.54 + rv * 0.03)) return R[(v * 40 % 4) | 0];
     if (h > 210) return v < ss(210, 330, h) ? R[(v * 53 % 4) | 0] : G[3];
     { const dr = noise(x * 0.045 + 40, z * 0.045), f = noise(x * 0.31 + 11, z * 0.31); if (dr < 0.44 && f > 0.50 && v < 0.55) return f > 0.70 && v < 0.24 ? D[v < 0.12 ? 0 : 1] : G[4]; if (dr > 0.56 && f < 0.40 && v < 0.7) return G[5]; } // dry patches with earth showing, and clover in the damp ones

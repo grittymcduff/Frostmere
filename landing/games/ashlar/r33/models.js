@@ -1,4 +1,5 @@
 // Everything built from small blocks: houses, trees, bridges, the castle, the ruins and the people.
+import { castleShape, churchShape, townBridgeShape, greatBridgeShape } from './stonework.js';
 import { S as SG } from './sights.js';
 import * as THREE from 'three';
 import { dress } from './shape.js';
@@ -78,7 +79,7 @@ export function church(big) {
   const t = B + (big ? 72 : 56); v.box(13, 0, 64, 31, t, 82, () => (r() < .12 ? STONE(r()) : PALE(r()))); for (const x of [12, 29]) for (const z of [63, 80]) v.box(x, 0, z, x + 3, t + 4, z + 3, st);
   v.box(19, B, 81, 25, B + 11, 83, 0); v.box(19, B, 80, 25, B + 11, 81, TIMBER2); v.box(17, B + 22, 81, 27, B + 32, 83, (x, y) => (Math.hypot(x - 21.5, y - B - 26.5) < 4.6 ? WIN : undefined)); for (const z of [63, 81]) v.box(19, t - 14, z, 25, t - 3, z + 2, WINF); for (const x of [12, 30]) v.box(x, t - 14, 70, x + 2, t - 3, 76, WINF);
   const H = big ? 52 : 40; for (let y = 0; y < H; y++) { const q = 10 * (1 - y / H); v.box(22 - q, t + y, 73 - q, 22 + q, t + y + 1, 73 + q, (x, Y, z) => (Math.abs(x + .5 - 22) + Math.abs(z + .5 - 73) < q * 1.5 + 1 ? TEAL(r()) : undefined)); } v.box(21, t + H - 12, 72, 23, t + H, 74, () => TEAL(r())); v.box(21, t + H - 1, 72, 23, t + H + 5, 74, GOLD);
-  return { vox: v, size: .52, origin: [22, B, 46], w: 17, d: 42 };
+  return dress({ vox: v, size: .52, origin: [22, B, 46], w: 17, d: 42 }, churchShape(big), 67);
 }
 const BARK = mix('#5b3f29', '#4d3422', '#694a32', '#443020');
 export function pine(seed) {
@@ -180,7 +181,7 @@ export function townBridge(len) { // runs along z, gentle hump
     v.box(1, arch, z, 19, t, z + 1, (x, y) => (y >= t - 1 ? (r() < .5 ? col('#9c9382') : col('#b0a690')) : arch && y < arch + 1.5 ? PALE(r()) : STONE(r()))); if (arch === 0) v.box(0, 0, z, 20, t - 4, z + 1, () => STONE(r()));
     for (const x of [0, 19]) v.box(x, t - 2, z, x + 1, t + 2, z + 1, () => PALE(r())); }
   const posts = []; for (let z = 4; z < L; z += 16) for (const x of [0, 18]) { const t = deck(z); v.box(x, t, z, x + 2, t + 10, z + 2, GONE); posts.push([x + 1, t, z + 1]); }
-  return dress({ vox: v, size: s, origin: [10, base, L / 2] }, P => SG.townBridge(P, { posts }), 7, { under: Object.assign(new Vox(1, 1, 1), v) });
+  return dress({ vox: v, size: s, origin: [10, base, L / 2] }, P => { townBridgeShape(P, L, base); SG.townBridge(P, { posts }); }, 7);
 }
 export function greatBridge(len, drop) { // runs along x at castle level, on tall pointed arches
   const v = new Vox(len, drop + 12, 16), r = rng(18), span = len / 4;
@@ -190,14 +191,14 @@ export function greatBridge(len, drop) { // runs along x at castle level, on tal
     if (a >= 1) v.box(x, 0, 0, x + 1, t - 24, 16, () => STONE(r()));
     for (const z of [1, 14]) v.box(x, t - 3, z, x + 1, t + (x % 4 < 2 ? 3 : 2), z + 1, () => PALE(r())); }
   const posts = []; for (let x = 6; x < len; x += 16) for (const z of [1, 14]) { v.box(x, drop, z, x + 1, drop + 8, z + 1, GONE); posts.push([x + .5, drop, z + .5]); }
-  return dress({ vox: v, size: 1, origin: [0, drop, 8] }, P => SG.greatBridge(P, { posts }), 7, { under: Object.assign(new Vox(1, 1, 1), v) });
+  return dress({ vox: v, size: 1, origin: [0, drop, 8] }, P => { greatBridgeShape(P, len, drop); SG.greatBridge(P, { posts }); }, 7);
 }
 
 const GLASS = col('#ffab42', 1), KEEP = mix('#a3a199', '#96948e', '#afaca2', '#8b8a87', '#9f9b90');
 export function castle() { // 1 m blocks; grid y=20 is the courtyard
   const G = 20, v = new Vox(280, 268, 232), r = rng(77), flags = [], windows = [], slits = [];
   const wallf = () => KEEP(r()), leafy = () => MOSS(r());
-  const tower = (x, z, y0, R, h, roof, flag) => {
+  const towers = [], tower = (x, z, y0, R, h, roof, flag) => { towers.push([x, z, y0, R, h, roof]);
     const top = y0 + h;
     for (let y = y0; y < top + 3; y++) { const q = y > top - 5 ? R + 1.6 : y < y0 + 5 ? R + 1 : R; for (let b = -14; b < 14; b++) for (let a = -14; a < 14; a++) { const d = Math.hypot(a + .5, b + .5); if (d < q && d > q - 3.2 && (y < top || ((Math.atan2(b, a) * R / 2 + 100 | 0) & 1))) v.set(x + a, y, z + b, y === top - 5 || y === y0 + 5 ? PALE(r()) : wallf()); if (d < q && y === top - 1) v.set(x + a, y, z + b, PALE(r())); } }
     for (let y = y0 + 12; y < top - 11; y += 14) for (let k = 0; k < 4; k++) { const dx = [1, 0, -1, 0][k], dz = [0, 1, 0, -1][k], o = n => (n > 0 ? R - 1 : n < 0 ? -R : 0), X = x + o(dx), Z = z + o(dz); let ok = true; for (let i = -2; i < 2; i++) for (const j of [0, 6]) if (v.get(X + dx + (dz ? i : 0), y + j, Z + dz + (dx ? i : 0))) ok = false; if (!ok) continue; for (let j = 0; j < 6; j++) for (let i = j < 5 ? -1 : 0; i < (j < 5 ? 1 : 0); i++) { v.set(X + (dz ? i : 0), y + j, Z + (dx ? i : 0), 0); v.set(X - dx + (dz ? i : 0), y + j, Z - dz + (dx ? i : 0), GLASS); } slits.push([x + dx * R, y, z + dz * R, 2, 6, Math.atan2(dx, dz)]); }
@@ -247,7 +248,7 @@ export function castle() { // 1 m blocks; grid y=20 is the courtyard
   // great banners on the front
   banner(128, G + 2, 224, 14, 24); banner(218, G + 2, 224, 14, 24); banner(50, G + 2, 224, 14, 24); banner(140, G + 33, 163, 9, 22); banner(204, G + 33, 163, 9, 22);
   for (let x = 24; x < 262; x += 24) { v.box(x, G + 25, 224, x + 2, G + 28, 226, lampSeen); trim.lamps.push([x + 1, G + 23.4, 224, 1.4]); }
-  return { vox: v, size: 1.3, origin: [140, G, 116], flags, windows, slits: slits.filter(([x, y, z]) => !(x < 26 && z > 137 && z < 153 && y < G + 19)), G, trim: dress({ vox: new Vox(1, 1, 1), size: 1.3, origin: [140, G, 116] }, P => SG.castleTrim(P, trim)) };
+  return { vox: v, size: 1.3, origin: [140, G, 116], flags, windows, slits: slits.filter(([x, y, z]) => !(x < 26 && z > 137 && z < 153 && y < G + 19)), G, trim: dress({ vox: new Vox(1, 1, 1), size: 1.3, origin: [140, G, 116] }, P => SG.castleTrim(P, trim)), tile: castleShape({ G, size: 1.3, origin: [140, G, 116] }, towers) };
 }
 export function ruins() { // a broken ring with old light still running through it
   const v = new Vox(100, 104, 18), r = rng(41), Cy = col('#41f0e0', 1), bits = [];
