@@ -195,7 +195,7 @@ export function makeCore() {
     if (h > snow) return slope > 1.9 ? R[v < 0.5 ? 0 : 1] : W[v < 0.7 ? 0 : 1];
     if (slope > 1.05 + (noise(x * 0.4, z * 0.4) - 0.5) * 0.7) return h < 240 && noise(x * 0.075, z * 0.075) * 0.6 + noise(x * 0.33 + 5, z * 0.33) * 0.4 > 0.60 ? G[3] : R[(noise(x * 0.12 + 8, z * 0.12) * 3.99) | 0];
     const c = crop(x, z);
-    if (c) { const row = floor(z / max(1, cell)) & 1; return c === 4 ? D[row] : row ? CROPS[c - 1] : G[1]; }
+    if (c) { const row = floor(z / max(1, cell)) & 1, q = CROPS[c - 1]; if (cell > .6) return c === 4 ? D[row] : row ? q : D[1]; return row && c !== 4 ? [(q[0] + D[0][0] * 5) / 6, (q[1] + D[0][1] * 5) / 6, (q[2] + D[0][2] * 5) / 6] : D[row]; } // close by it is tilled earth, and real plants stand in it
     if (rd < 7 && h < 40 && z < -300 && noise(x * 0.23 + 7, z * 0.23) > 0.60 + rd * 0.035 && v < 0.8) return v < 0.16 ? C[3] : D[v < 0.5 ? 0 : 1];
     if (rv < 0.9 + v || (rv < 6 && v < 0.8 && noise(x * 0.27 + 9, z * 0.27) > 0.54 + rv * 0.03)) return R[(v * 40 % 4) | 0];
     if (h > 210) return v < ss(210, 330, h) ? R[(v * 53 % 4) | 0] : G[3];
