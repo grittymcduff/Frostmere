@@ -121,7 +121,8 @@ export const FINAL = { uniforms: { tDiffuse: { value: null }, uS: { value: new T
   vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }',
   fragmentShader: `varying vec2 u; uniform sampler2D tDiffuse; uniform vec3 uS; uniform float uA, uCool, uUnder, uTime, uAO; uniform vec4 uP; uniform sampler2D tDepth;
   vec3 vp(vec2 p){ float d = texture2D(tDepth, p).x, z = 2. * uP.z * uP.w / (uP.w + uP.z - (d * 2. - 1.) * (uP.w - uP.z)); return vec3((p * 2. - 1.) * uP.xy * z, -z); }
-  vec3 seen(vec2 p){ vec3 c = texture2D(tDiffuse, p).rgb; if (c.r >= 0. && c.r < 6e4 && c.g >= 0. && c.g < 6e4 && c.b >= 0. && c.b < 6e4) return c; c = texture2D(tDiffuse, p + vec2(.003, .004)).rgb; if (c.r >= 0. && c.r < 6e4 && c.g >= 0. && c.b >= 0.) return c; return vec3(.4); } // a broken pixel borrows its neighbour's color
+  bool broken(vec3 c){ return any(equal(floatBitsToUint(c) & uvec3(0x7f800000u), uvec3(0x7f800000u))); } // read as bits, which no graphics driver will simplify away
+  vec3 seen(vec2 p){ vec3 c = texture2D(tDiffuse, p).rgb; if (broken(c)) c = texture2D(tDiffuse, p + vec2(.003, .004)).rgb; if (broken(c)) c = vec3(.4); return clamp(c, vec3(0.), vec3(6e4)); } // a broken pixel borrows its neighbor's color
   // soft darkening where things meet, read from how deep the picture is around each point
   float ao(vec2 p){ vec3 P = vp(p); float z = -P.z; if (z > 90.) return 1.; vec3 n = normalize(cross(dFdx(P), dFdy(P))); float a0 = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))) * 6.283, o = 0.;
     for (int i = 0; i < 14; i++) { float t = (float(i) + .5) / 14., a = a0 + float(i) * 2.39996, r = mix(.10, 1.15, t * t); vec2 q = p + vec2(cos(a), sin(a)) * min(r / z, .16) / (uP.xy * 2.); vec3 v = vp(q) - P; float l = length(v) + 1e-4; o += max(0., dot(n, v) / l - .12 - z * .0016) * smoothstep(1.7, .3, l); }
