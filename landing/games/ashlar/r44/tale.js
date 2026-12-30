@@ -1,4 +1,5 @@
 // The parts that give the road a pulse: letters from a princess, things that happen to you, wood to cut, and somebody out there after dark.
+import { rogue } from './rogues.js';
 import { furBody, carrotM } from './beasts.js';
 import * as THREE from 'three';
 import { mesh, blockMaterial } from './voxel.js';
@@ -74,7 +75,7 @@ export function createTale(G) { // G: scene, adv, story, life, wild, plan, core,
   ];
 
   // ---- bandits, shared with the fights ----
-  const bandit = k => { const o = G.traveller({ ...randLook(500 + k, [['#5a4a3a', '#3f4a3f', '#4a3f4a'][k % 3], '#8f2f2a'], { old: false, hat: '#33302e' }) }, .98, G.mat, G.matH); o.root.rotation.order = 'YXZ'; return o; };
+  const bandit = k => { const r = rogue('bandit', G.mat, k); if (r) return r.rig; const o = G.traveller({ ...randLook(500 + k, [['#5a4a3a', '#3f4a3f', '#4a3f4a'][k % 3], '#8f2f2a'], { old: false, hat: '#33302e' }) }, .98, G.mat, G.matH); o.root.rotation.order = 'YXZ'; return o; };
 
   // ---- cutting trees ----
   const leafy = G.trees, cuts = [], stumpG = []; { const m = PR.stump(), g = mesh(m.vox, m.size, m.origin); for (let i = 0; i < 12; i++) { const o = new THREE.Mesh(g, mat(.1)); o.visible = false; o.castShadow = o.receiveShadow = true; scene.add(o); stumpG.push(o); } } let si = 0; const logP = [0, 1, 2, 3].map(() => { const o = put(PR.logs(), 0, -99, 0); o.visible = false; return o; });
