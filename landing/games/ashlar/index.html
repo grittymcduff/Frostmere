@@ -33,14 +33,14 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #btns button{pointer-events:auto;opacity:.92}
 #btns .kit:not([hidden]){display:flex;gap:8px;width:100%;justify-content:flex-end;pointer-events:none} .kit[hidden]{display:none} #btns .kit button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:66px;height:66px;min-height:0;padding:0;font-size:13px;line-height:1;background:#1d3f5c;overflow:hidden;opacity:1} #btns .kit button[hidden]{display:none} .kit svg{width:28px;height:28px;fill:none;stroke:#bffcf5;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round} .kit kbd{position:absolute;right:4px;top:3px;font-size:11px;font-weight:700;opacity:.8;border:0;padding:0;background:none} body.touch .kit kbd{display:none} .kit i{position:absolute;left:0;right:0;bottom:0;height:var(--w,0%);background:rgba(6,14,30,.72)} .kit .off svg,.kit .off span{opacity:.55}
 #find.lit{border-color:#ffe9a0;box-shadow:0 0 0 2px #ffc95a88,0 0 18px 4px #ffc95a;animation:lit 1.5s ease-in-out infinite;opacity:1} @keyframes lit{50%{box-shadow:0 0 0 4px #ffc95a55,0 0 28px 9px #ffc95a}} @media(prefers-reduced-motion:reduce){#find.lit{animation:none}}
-#btns #moves button{background:#6a3a1f} #moves svg{stroke:#ffe2a8} body.touch.two #btns .kit button{width:58px;height:54px;font-size:12px} body.touch.two .kit svg{width:22px;height:22px} @media(orientation:portrait){body.touch.two #say{bottom:272px}} body.slip #view{filter:saturate(.55) contrast(1.06)} 
+#btns #moves button{background:#6a3a1f} #moves svg{stroke:#ffe2a8} body.slip #view{filter:saturate(.55) contrast(1.06)} 
 #btns button[aria-pressed=true]{background:var(--gold);color:#1a1a2a}
 #keys{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:max(20px,env(safe-area-inset-bottom));font-size:16px}
 #stick{position:absolute;width:120px;height:120px;margin:-60px;border:2px solid rgba(255,246,226,.6);display:none}
 #stick i{position:absolute;left:36px;top:36px;width:44px;height:44px;background:rgba(255,246,226,.75)}
 #act{position:absolute;left:50%;bottom:26%;transform:translateX(-50%);pointer-events:auto;font-size:19px;min-height:54px;background:var(--blue);max-width:88vw;line-height:1.2}
 #act kbd{font:inherit;color:var(--gold);margin-right:12px} body.touch #act kbd{display:none}
-#say{position:absolute;left:50%;bottom:13%;transform:translateX(-50%);width:min(620px,88vw);text-align:center;font-size:clamp(20px,2.6vw,26px);line-height:1.3;opacity:0;transition:opacity .4s;pointer-events:auto}
+#say{position:absolute;left:50%;bottom:13%;transform:translateX(-50%);width:min(620px,88vw);text-align:center;font-size:clamp(20px,2.6vw,26px);line-height:1.3;opacity:0;transition:opacity .4s;pointer-events:none}
 #who{color:var(--gold);font-weight:700;display:block;font-size:.8em}
 #toast{position:absolute;top:max(112px,16%);left:50%;transform:translateX(-50%);width:min(480px,86vw);text-align:center;opacity:0;transition:opacity .6s}
 #toast b{display:block;font:700 34px/1.1 "Grenze Gotisch",Georgia,serif}
@@ -64,7 +64,20 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #menu.on{display:flex} #slab.on{display:flex;flex-direction:row;justify-content:center;gap:22px;pointer-events:none;top:32%} #slab canvas{width:72px;height:72px}
 #mbtn{position:absolute;top:max(14px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));pointer-events:auto;font-size:15px;min-height:44px;padding:0 14px;opacity:.8}
 body:not(.touch) #btns{flex-direction:column;align-items:flex-end;flex-wrap:nowrap}
-body.touch #say{bottom:max(152px,20%)} body.touch #act{bottom:max(272px,35%)} body.touch #run{display:none} #tools{position:absolute;top:calc(max(14px,env(safe-area-inset-top)) + 50px);right:max(16px,env(safe-area-inset-right));display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none} #tools button{pointer-events:auto;font-size:15px;min-height:44px;padding:0 12px;opacity:.8} #tools button[aria-pressed=true]{background:var(--gold);color:#1a1a2a} #bars.on~#tools,.page.on~#tools{visibility:hidden} @media(max-height:480px){#tools{flex-direction:row} body.touch #say{bottom:8%;width:46vw;left:32%} body.touch #act{bottom:34%;left:34%} body.touch #btns{max-width:330px} body.touch #toast{top:104px} body.touch #nav{width:42vw}}
+body.touch #run{display:none} #tools{position:absolute;top:calc(max(14px,env(safe-area-inset-top)) + 50px);right:max(16px,env(safe-area-inset-right));display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none} #tools button{pointer-events:auto;font-size:15px;min-height:44px;padding:0 12px;opacity:.8} #tools button[aria-pressed=true]{background:var(--gold);color:#1a1a2a} #bars.on~#tools,.page.on~#tools{visibility:hidden} @media(max-height:480px){#tools{flex-direction:row} body.touch #say{bottom:8%;width:46vw;left:32%} body.touch #toast{top:104px} body.touch #nav{width:42vw}}
+/* touch: every button has its own place and keeps it, whether or not its neighbours are there */
+body.touch{--b:50px;--k:54px;--c:100px} @media(max-width:480px){body.touch{--c:82px} body.touch #btns #swap{font-size:14px}} @media(min-width:700px) and (min-height:700px){body.touch{--b:66px;--k:68px;--c:116px}}
+body.touch #btns{display:grid;grid-template-columns:repeat(3,var(--c));grid-auto-rows:auto;gap:9px;max-width:none!important;align-items:end}
+body.touch #btns>button{min-height:var(--b);width:100%;padding:0 6px;font-size:17px;line-height:1.1} body.touch #btns #moves{grid-area:1/1/2/4} body.touch #btns #spells{grid-area:2/1/3/4} body.touch #btns .kit:not([hidden]){gap:9px}
+body.touch #btns .kit button,body.touch.two #btns .kit button{width:var(--c);height:var(--k);font-size:14px} body.touch .kit svg,body.touch.two .kit svg{width:24px;height:24px}
+body.touch #swap{grid-area:3/1} body.touch #horse{grid-area:3/2} body.touch #block,body.touch #dive{grid-area:3/3} body.touch #jump{grid-area:4/2} body.touch #btns #attack{grid-area:4/3;min-height:calc(var(--b) + 16px)} body.touch #btns #jump{min-height:calc(var(--b) + 16px)} body.touch #btns #swap{font-size:15px}
+body.touch #btns #team{grid-area:4/1}
+body.touch #act{left:auto;transform:none;right:calc(var(--c)*3 + 52px);bottom:max(20px,env(safe-area-inset-bottom));min-height:calc(var(--b) + 10px);max-width:40vw} body.touch #act.hit{transform:translateY(2px)}
+body.touch #say{bottom:max(118px,15%);width:min(560px,46vw);left:36%}
+@media(orientation:portrait){body.touch #act{right:max(16px,env(safe-area-inset-right));bottom:calc(max(20px,env(safe-area-inset-bottom)) + var(--b)*2 + var(--k)*2 + 66px);max-width:80vw} body.touch #say,body.touch.two #say{left:50%;width:min(620px,88vw);bottom:calc(var(--b)*3 + var(--k)*2 + 150px)}}
+@media(min-width:700px) and (min-height:700px){body.touch #tools button,body.touch #mbtn{min-height:54px;font-size:17px;padding:0 16px} body.touch #tools{top:calc(max(14px,env(safe-area-inset-top)) + 64px);gap:8px} body.touch .opts button,body.touch #stones button,body.touch #board article button{min-height:54px;font-size:18px}}
+@media(min-width:700px) and (min-height:700px){body.touch #goal{font-size:21px} body.touch .page{font-size:20px} body.touch .page h2,body.touch .page small,body.touch #board article p{font-size:19px} body.touch .page small{padding:14px 0 4px;margin-top:8px} body.touch #online p,body.touch .over p{font-size:19px}} @media(max-height:900px){body.touch #online:focus-within{align-items:flex-start}} .off#jump{opacity:.5} #btns .kit button.no{animation:no .25s} @keyframes no{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.warn{position:absolute;top:50%;width:34px;height:88px;margin-top:-44px;background:#ff5a3a;opacity:0;pointer-events:none;transition:opacity .12s} .warn.on{opacity:.9} #warnL{left:max(10px,env(safe-area-inset-left));clip-path:polygon(100% 0,40% 50%,100% 100%,60% 100%,0 50%,60% 0)} #warnR{right:max(10px,env(safe-area-inset-right));clip-path:polygon(0 0,60% 50%,0 100%,40% 100%,100% 50%,40% 0)}
 [hidden]{display:none!important}
 body:not(.touch) #btns button[data-k]::after{content:attr(data-k);margin-left:.55em;padding:0 .4em;border:1px solid currentColor;border-radius:4px;font-size:.78em;opacity:.75} body.touch #keys{display:none} body.talking #keys{visibility:hidden} body:not(.touch) #jump{display:none}
 #err{position:fixed;inset:auto 24px 24px;background:#5a1420;padding:14px;display:none}
@@ -86,7 +99,7 @@ body:not(.touch) #btns button[data-k]::after{content:attr(data-k);margin-left:.5
   <div id="place" class="shade" aria-live="polite"></div>
   <div id="bars"></div>
   <div id="toast" class="shade" aria-live="polite"><b></b><span></span></div>
-  <div id="journal" class="page"><b>Journal</b><ul></ul><h2>Jobs and favors</h2><ul></ul><h2 id="wh">What you are wearing</h2><div id="wear"></div><h2 id="kh">Kyle's pages</h2><div id="pages"></div><p></p><small>Tap or press J to close</small></div>
+  <div id="journal" class="page"><b>Journal</b><ul></ul><h2>Jobs and favors</h2><ul></ul><h2 id="wh">What you are wearing</h2><div id="wear"></div><h2 id="kh">Kyle's pages</h2><div id="pages"></div><p></p><small>Tap to close</small></div>
   <div id="board" class="page"><b>The Board on Market Square</b><div></div><small></small></div>
   <div id="stones" class="page"><b>Step through to</b><div></div><small>Tap here to stay</small></div>
   <div id="anvil" class="page"><b>Work the echoes</b><p></p><div></div><small>Tap here when you are done</small></div>
@@ -100,7 +113,7 @@ body:not(.touch) #btns button[data-k]::after{content:attr(data-k);margin-left:.5
   <div id="fade"></div>
   <div id="btns"><button id="jbtn" data-k="J">Journal</button><button id="find" data-k="F">Find</button><button id="swap" data-k="Tab">Play as Dad</button><button id="horse" data-k="H" hidden>Horse</button><button id="dive" data-k="C" hidden>Dive</button><button id="team" data-k="T" hidden>Shoulders</button><button id="block" data-k="V" hidden>Block</button><button id="attack" data-k="X" hidden>Swing</button><button id="jump" data-k="Space">Jump</button><button id="run" data-k="Shift" aria-pressed="false">Run</button><button id="auto" data-k="R" aria-pressed="false">Follow the road</button></div>
   <button id="mbtn">Menu</button><button id="sound" hidden>Sound on</button>
-  <div id="stick"><i></i></div>
+  <div id="stick"><i></i></div><div id="warnL" class="warn"></div><div id="warnR" class="warn"></div>
 </div>
 <div id="title">
   <h1><svg id="logo" xmlns="http://www.w3.org/2000/svg" viewBox="20 -42 920 668" role="img" aria-label="The Bell Below"><defs>
@@ -130,7 +143,7 @@ body:not(.touch) #btns button[data-k]::after{content:attr(data-k);margin-left:.5
 <div id="pause" class="over"><div role="dialog" aria-modal="true" aria-labelledby="ph">
   <h2 id="ph">Paused</h2><p id="pinfo" role="status"></p>
   <div class="col"><button id="pgo">Keep playing</button><button id="psave">Save game</button><button id="pjour">Journal</button><small id="hitch" hidden></small><button id="osofa">Two on this screen: off</button><button id="ptog">Invite a second player</button></div>
-  <div class="opts"><button id="psound">Sound on</button><button id="ofight"></button><button id="oq"></button><button id="ofull"></button></div><small id="onote" role="status"></small>
+  <div class="opts"><button id="psound">Sound on</button><button id="ofight"></button><button id="olook"></button><button id="oq"></button><button id="ofull"></button></div><small id="onote" role="status"></small>
   <div class="col"><button id="pquit">Save and quit to the title</button><button id="parc" hidden>Save and exit to the arcade</button></div>
   <h3>Controls</h3><p class="mouse">W A S D to move, drag to look, Shift to run, Space to jump, E to use, Tab to switch, F for a light that finds hidden things, R to follow a road, J for the journal, T to do something together, X or click to swing, hold X to charge, V or right mouse to block, 1 2 3 for Brady’s spells and 4 5 6 for Dad’s moves in a fight, Space to dodge in a fight, H for your horse, C to dive, Esc or P for this menu.</p><p class="thumb">Left side of the screen walks, and a full push runs. Drag the right side to look. The buttons do the rest.</p></div></div>
 <div id="saves" class="over"><div role="dialog" aria-modal="true" aria-labelledby="sh"><h2 id="sh">Save your game</h2><p id="snote" role="status"></p><div id="slots" class="col"></div><div class="row"><button id="sx">Back</button></div></div></div>
@@ -138,12 +151,12 @@ body:not(.touch) #btns button[data-k]::after{content:attr(data-k);margin-left:.5
   <h2>Play together</h2><p>One of you is Dad, the other is Brady, each on your own screen. The code is private and only works while the game is open.</p>
   <div class="row"><button id="host">Start a shared game</button></div>
   <div id="codebox" hidden><p>Give this code to the other player, then start playing. They can join at any time.</p><div id="code"></div><div class="row"><button id="hostgo">Start playing</button></div></div>
-  <p>Got a code?</p><div class="row"><input id="codein" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Game code"><button id="joinb">Join</button></div>
+  <p>Got a code?</p><div class="row"><input id="codein" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Game code" enterkeyhint="go"><button id="joinb">Join</button></div>
   <p id="onmsg" role="status"></p><p><small>Your two devices connect straight to each other, so each can see the other's network address. Only share the code with people you know.</small></p>
   <div class="row"><button id="onx">Back</button></div></div></div>
 <div id="err" role="alert"></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
 <script>addEventListener('error',e=>{if(e.target&&e.target.tagName==='LINK')return;const b=document.getElementById('err');b.style.display='block';b.textContent='The world could not be drawn: '+(e.message||'a file did not load')+'. Try reloading.'},true)</script>
-<script type="module" src="r44/main.js"></script>
+<script type="module" src="r45/main.js"></script>
 </body>
 </html>
