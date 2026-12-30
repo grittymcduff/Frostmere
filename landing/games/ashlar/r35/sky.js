@@ -31,7 +31,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix
 float fb(vec2 p){ float s = 0., a = .5; for(int i=0;i<5;i++){ s += a*vn(p); p = p*2.03+17.; a *= .5; } return s; }`;
 
 export function sky() {
-  const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { uT: clock, ...env },
+  const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { uT: clock, ...env },
     vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position.z = gl_Position.w; }',
     fragmentShader: `varying vec3 d; uniform float uT; ${AIR} ${NOISE}
     uniform vec3 uTop, uLow, uEdge, uCloudA, uCloudB, uMoon; uniform float uCover, uNight, uFlash;
@@ -50,7 +50,7 @@ export function sky() {
       cc += uWarm * vec3(1.,.6,.4) * pow(s, 9.) * .7 * day * (1. - uCover) + vec3(.8,.85,1.1) * uFlash * (.4 + n);
       c = mix(c, cc, cl * smoothstep(.015, .13, r.y) * (.92 - uNight * .25 * (1. - uCover)));
       gl_FragColor = vec4(c, 1.); }` });
-  const g = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 24), m); g.frustumCulled = false; g.renderOrder = -10; return g;
+  const g = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 24), m); g.frustumCulled = false; g.renderOrder = 10; return g; // painted after the solid world, only where nothing stands in front of it
 }
 export function water(core) {
   const f = core.fields, t = new THREE.DataTexture(f.fRiv, f.NX, f.NZ, THREE.RedFormat, THREE.FloatType); t.needsUpdate = true; t.magFilter = t.minFilter = THREE.NearestFilter;

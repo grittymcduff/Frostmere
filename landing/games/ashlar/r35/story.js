@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { furnishCabin } from './craft.js';
 import * as M from './models.js';
-import { mesh, blockMaterial } from './voxel.js';
+import { mesh, meshLater, blockMaterial } from './voxel.js';
 const $ = i => document.getElementById(i), V = (x, y, z) => new THREE.Vector3(x, y, z), ease = t => t * t * (3 - 2 * t);
 export const ORDER = [2, 0, 3]; // mountain, sun, eye
 const KEEP = [['Tin soldier', 'Left behind at an old camp.', -66, -132], ["Miller's weight", 'Brass, and heavier than it looks.', 304, -393], ['Coin of two kings', 'Two faces, both scratched out.', 86.5, -538], ['A very good bone', "Found outside Charlie's.", 55, -565], ["Fisher's whistle", 'Still plays one note.', 187, -969], ['Bell clapper', 'From a bell that no longer hangs.', 97, -858], ['Checkpoint seal', "Wax from the King's Road.", 193, -1291], ['Blue rose', 'It grows only in the castle garden.', 474, -1370]];
@@ -10,12 +10,12 @@ const KEEP = [['Tin soldier', 'Left behind at an old camp.', -66, -132], ["Mille
 export function createStory(G) {
   const { scene, core, rect, G2, groundAt, audio } = G, C = core.CABIN, RX = core.RUINS.x, RZ = core.RUINS.z;
   const S = { stage: 0, items: [], pil: [0, 1, 1] }, mats = {}, mat = (g, o = {}) => (mats[g + JSON.stringify(o)] ||= blockMaterial({ grain: g, glow: 1.4, ...o }));
-  const add = (m, x, y, z, ry = 0, o) => { const q = new THREE.Mesh(mesh(m.vox, m.size, m.origin), mat(m.size, o)); q.position.set(x, y, z); q.rotation.y = ry; q.castShadow = q.receiveShadow = true; scene.add(q); return q; };
+  const add = (m, x, y, z, ry = 0, o) => { const q = new THREE.Mesh(meshLater(m.vox, m.size, m.origin), mat(m.size, o)); q.position.set(x, y, z); q.rotation.y = ry; q.castShadow = q.receiveShadow = true; scene.add(q); return q; };
   const near = (a, x, z) => Math.hypot(a.pos.x - x, a.pos.z - z);
 
   // ---- the cabin ----
   const cab = M.cabin(), cy = 98.27, fy = cy + .25; add({ ...cab, vox: cab.bare }, C.x, cy, C.z, 0, { moss: 0 }); G.scene.add(furnishCabin(C.x - 4.5, cy + .25, C.z - 3.75)); G.solid(cab, C.x, cy, C.z); const fade = { value: 0 };
-  const roof = new THREE.Mesh(mesh(cab.roof.vox, .25, cab.roof.origin), blockMaterial({ grain: .25, uF: fade })); roof.position.set(C.x, cy, C.z); roof.castShadow = roof.receiveShadow = true; scene.add(roof); G.smokes.unshift([C.x + cab.smoke[0], cy + cab.smoke[1], C.z + cab.smoke[2]]);
+  const roof = new THREE.Mesh(meshLater(cab.roof.vox, .25, cab.roof.origin), blockMaterial({ grain: .25, uF: fade })); roof.position.set(C.x, cy, C.z); roof.castShadow = roof.receiveShadow = true; scene.add(roof); G.smokes.unshift([C.x + cab.smoke[0], cy + cab.smoke[1], C.z + cab.smoke[2]]);
   const L = (i, k) => [C.x + (i - 18) * .25, C.z + (k - 15) * .25], wallR = (i0, k0, i1, k1) => { const a = L(i0, k0), b = L(i1, k1); return rect((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, b[0] - a[0], b[1] - a[1], 'cabin'); };
   for (const w of [[0, 0, 15, 2], [21, 0, 36, 2], [0, 0, 2, 30], [34, 0, 36, 30], [0, 28, 36, 30], [29, 12, 34, 22], [2, 18, 11, 25], [2, 4, 11, 9], [22, 23, 29, 28], [13, 26, 21, 28]]) wallR(...w);
   const door = add(M.cabinDoor(), L(15, 0)[0], fy, L(0, 1)[1]), doorR = wallR(15, 0, 21, 2);
