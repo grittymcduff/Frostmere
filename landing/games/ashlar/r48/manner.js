@@ -13,7 +13,7 @@ export function createManner(G) { // G: dad, brady, dog, player(), day, story, a
   const context = t => {
     if (t === ctx.t) return; const dt = cl(t - ctx.t, 0, .1); ctx.t = t; const s = G.story, w = G.wild, h = G.hush, H = G.halls, hr = G.day.hour;
     ctx.fight = (w?.danger > 0) || (h?.dodge > 0) || (h?.block > 0) || (h?.charge > 0); ctx.on = !!s && !s.cine && !s.marks?.() && !H?.hop && !H?.ride && !w?.riding && !w?.down && !w?.line && !ctx.fight && !(H?.hugT > 0);
-    ctx.still = G.calm(); ctx.night = hr >= 12 ? ss(16.5, 22, hr) : 1 - ss(4.5, 6.5, hr); ctx.out = !G.room() && !s?.inCabin?.(G.player().pos); ctx.safe = ctx.on && !h?.on && (G.day.rain || 0) < .25;
+    ctx.still = G.calm(); ctx.night = hr >= 12 ? ss(16.5, 22, hr) : 1 - ss(4.5, 6.5, hr); ctx.out = !G.room() && !s?.inCabin?.(G.player().pos); ctx.safe = ctx.on && !h?.on && !s?.asking && (G.day.rain || 0) < .25;
     if ((talkT -= dt) < 0) { talkT = .15; ctx.talk = null; ctx.listen = document.body.classList.contains('talking'); if (ctx.listen) { const n = who$.textContent; ctx.talk = n === 'Dad' ? G.dad : n === 'Brady' ? G.brady : G.adv?.people?.[n] || null; } }
     if ((folkT -= dt) < 0) { folkT = 1; near.length = 0; const p = G.player().pos, P = G.adv?.people; for (const n in P) { const o = P[n]; if (o.root.visible && Math.abs(o.pos.x - p.x) < 8 && Math.abs(o.pos.z - p.z) < 8 && Math.abs(o.pos.y - p.y) < 2) near.push(o); } }
   };
