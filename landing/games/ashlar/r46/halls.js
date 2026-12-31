@@ -76,7 +76,7 @@ const ANSWER = [2, 3, 0], TEACH = {
   mstep: ['Shoulder ride', 'Brady can ride on your shoulders. From up there he can spot chests you would walk past.', [['Brady', 'Can I ride on your shoulders now? For looking. Not for being tired.'], ['Dad', 'For looking. Of course.']]],
   mweight: ['Together!', 'When something attacks, all three of you can strike at once.', [['Dad', 'I hold it, you go. You hold it, I go.'], ['Brady', 'We should fight like that. Same time. Charlie too.']]],
   msmall: ['Hug', 'Hurt? A hug gives everyone their hearts back.', [['Brady', 'You couldn’t have fit through there.'], ['Dad', 'And you couldn’t have seen over that. Come here.']]],
-  mpaw: ["Charlie's trail", 'Press Find and old paw prints light up, leading toward your goal.', [['Brady', 'He did the whole thing! He just needed us to open the doors.'], ['Dad', 'He knows where he’s going. We should follow him more often.']]],
+  mpaw: ["Charlie's trail", 'Use Find and old paw prints light up, leading toward your goal.', [['Brady', 'He did the whole thing! He just needed us to open the doors.'], ['Dad', 'He knows where he’s going. We should follow him more often.']]],
   mhands: ['One more heart', 'The three of you are harder to knock down.', [['Brady', 'Ours are the only ones with a dog the same size as the boy.'], ['Dad', 'That’ll still be here in a thousand years, you know.'], ['Brady', 'There’s room for one more, look.'], ['Dad', 'That one’s your mom’s.']]],
 };
 
