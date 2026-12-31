@@ -215,7 +215,7 @@ export function createHush(G) {
   // Places where something of hers is still waiting to be found, for the wand to warm to
   H.hints = () => { const f = F(), k = f.kp || {}, cur = G.adv.cur, D = G.doors, o = []; if (f.end) return o; if (on()) { if (!cur) for (const q of ORDER4) if (!freed(q)) o.push([RG[q].x, RG[q].z]); return o; }
     if (!cur) { if (!k.camp) o.push([-64.2, -131.2]); for (const [p, d] of [['inn', 'inn'], ['mill', 'mill'], ['cave', 'cave'], ['bridge', 'gallery'], ['library', 'hall']]) if (!k[p] && D[d]) o.push([D[d].x, D[d].z]); return o; }
-    for (const [p, r, x, z] of [['inn', 'upstairs', 19.5, 16], ['mill', 'mill', 20, 10.5], ['cave', 'cave', 30.5, 16], ['bridge', 'gallery', 72, 11], ['library', 'library', 48, 31]]) if (!k[p] && cur.id === r) o.push(cur.W(x, z)); return o; };
+    for (const [p, r, x, z] of [['inn', 'upstairs', 19.5, 16], ['mill', 'undercroft', 20, 10.5], ['cave', 'cave', 30.5, 16], ['bridge', 'gallery', 72, 11], ['library', 'library', 48, 31]]) if (!k[p] && cur.id === r) o.push(cur.W(x, z)); return o; };
   H.pages = () => PORDER.filter(k => F().kp?.[k]).map(k => [PAGES[k][0], () => G.adv.text(...PAGES[k])]);
 
   // ---- defending yourself ----

@@ -12,8 +12,8 @@ export const KINDS = {
   carrot: ['carrots', 'Fenwick’s carrots', [['Dad', 'From Fenwick. He counted them out twice, and then he sniffed them goodbye.']]],
   odd: ['something', 'Emma’s seeds', [['Brady', 'Emma’s label says “DO NOT KNOW. FOUND IT IN A POCKET.”'], ['Dad', 'Whose pocket?'], ['Brady', 'It doesn’t say.']]],
   rose: ['blue roses', 'the blue rose', [['Dad', 'One petal, off the blue rose. Your mother swears that’s all it takes.']]],
-  star: ['starflowers', 'a seed from a fallen star', [['Brady', 'It’s still warm. Do we water it?'], ['Dad', 'I think we just say goodnight to it.']]],
-  moon: ['a moon pumpkin', 'a seed out of a river pearl', [['Brady', 'How big does it get?'], ['Dad', 'Joss just laughed.']]],
+  star: ['starflowers', 'a seed from the bottle tree', [['Brady', 'Mom tied it to our bottle. What is it?'], ['Dad', 'No idea. She’ll want to know we planted it.']]],
+  moon: ['a moon pumpkin', 'a seed Joss has been saving', [['Brady', 'How big does it get?'], ['Dad', 'Joss just laughed.']]],
 };
 const EAT = ['bean', 'turnip', 'carrot', 'odd', 'moon'];
 const MEALS = { soup: ['Bean soup', 'Every heart full, and one to spare until tomorrow.'], stew: ['Carrot stew', 'Hearts come back three times as fast. Until tomorrow.'], pie: ['Fish pie', 'You could run all the way to the castle. Until tomorrow.'], odd: ['Emma’s Surprise', 'Nobody is sure what was in it. Everybody had seconds.'] };
@@ -43,7 +43,7 @@ export function createGarden(G) { // scene, audio, adv, story, wild, hush, day, 
   const show = (g, k, st, i) => { const key = k ? `${k}:${st}` : ''; if (g.key === key) return; g.clear(); if (key) { let m = geo.get(key); if (!m) geo.set(key, m = plant(k, st, Object.keys(KINDS).indexOf(k) + 1)); const c = m.clone(); c.rotation.y = i * 1.9; g.add(c); } g.pop = g.key === '' && !X.ready ? 1 : 0; g.key = key; };
   // ---- what is in the ground: "kind:growth:day it last grew". Every number only rises, so two linked games agree ----
   const T = { x: X.x, z: X.z }, parse = s => { const [k, g, d] = (s || '').split(':'); return KINDS[k] ? { k, g: +g, d: +d } : null; }, put = (i, q) => { (F().bed ||= {})[i] = q ? `${q.k}:${q.g}:${q.d}` : ''; }, slot = i => parse(F().bed?.[i]), today = () => F().days || 0, wet = () => (F().wet ?? -1) >= today();
-  const has = () => { const f = F(); return { bean: 1, turnip: f.lamb === 2, sun: f.breadDone, carrot: f.wolf, odd: f.wren, rose: S().items.includes(7), star: (f.stars || 0) > 0, moon: (f.pearls || []).length >= 6 }; }, open = () => S().stage >= 1 && !G.hush?.on;
+  const has = () => { const f = F(); return { bean: 1, turnip: f.lamb === 2, sun: f.breadDone, carrot: f.wolf, odd: f.wren, rose: S().items.includes(7), star: !!f.mem?.tree || f.stars > 0, moon: Object.keys(f.fish || {}).length >= 3 || f.pearls?.length >= 6 }; }, open = () => S().stage >= 1 && !G.hush?.on;
   const start = () => { const f = F(); if (f.bed) return; f.bed = {}; f.days ||= 0; for (const i of [0, 1, 2, 3, 5, 6]) put(i, { k: 'bean', g: 1, d: today() }); f.gd = real(); }, real = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5);
   const newDay = n => { const f = F(); f.days = (f.days || 0) + n; };
   const grow = () => { const f = F(); let any = 0; for (let i = 0; i < SLOTS; i++) { const q = slot(i); if (!q || q.d >= today()) continue; if (q.g < 4 && (f.wet ?? -1) >= q.d) { q.g = Math.min(4, q.g + Math.min(3, today() - q.d)); any = 1; } q.d = today(); put(i, q); } return any; };
