@@ -93,7 +93,14 @@ body:not(.touch) #btns button[data-k]::after{content:attr(data-k);margin-left:.5
 </style>
 <style>
 #tour{background:#ffe0a1;color:#30200e;border:2px solid #fff0c2;min-height:46px;padding:0 22px}
-#tour[hidden],#with,#ptog{display:none!important}
+#online{z-index:30}#err{z-index:31;max-height:24vh;overflow:auto;overflow-wrap:anywhere}#online>div{touch-action:pan-y}
+#online details{margin:14px auto}#online summary{cursor:pointer;color:#ffda85}
+#online textarea,#codein,#code{user-select:text;-webkit-user-select:text;touch-action:manipulation}
+#online textarea{width:100%;resize:none;background:#08132b;color:white;border:1px solid #8295b6;font:16px monospace;padding:8px;margin:6px 0}
+#online button{min-height:42px}
+#code{font:700 30px monospace;letter-spacing:.16em;color:#ffda85;text-align:center}
+#title .row{flex-wrap:wrap}#title{overflow-y:auto;touch-action:pan-y}
+
 body.exploring #nav{display:none}
 body.clean #hud,body.clean #keys,body.clean #tourTip{visibility:hidden}
 #tourTip{position:fixed;top:12px;left:50%;transform:translateX(-50%);border-radius:6px;padding:8px 16px;background:#15172bce;color:#fff0cd;font:15px Georgia;pointer-events:none;white-space:nowrap}
@@ -148,7 +155,7 @@ body.clean #hud,body.clean #keys,body.clean #tourTip{visibility:hidden}
   <nav aria-label="Start">
   <div id="bar" role="progressbar" aria-label="Building the world"><i></i></div>
   <button id="go" hidden>Begin story</button><button id="tour" hidden>Explore Rivermarket &amp; the wilds</button>
-  <div class="row"><button id="new" hidden>Start over</button><button id="loadb" hidden>Load a game</button><button id="with" hidden>Play together</button><button id="tarc" hidden>Back to the arcade</button></div>
+  <div class="row"><button id="new" hidden>Start over</button><button id="loadb" hidden>Load a game</button><button id="sharedLoad" hidden>Shared journeys</button><button id="with" hidden>Play together</button><button id="tarc" hidden>Back to the arcade</button></div>
   </nav>
 </div>
 <div id="pause" class="over"><div role="dialog" aria-modal="true" aria-labelledby="ph">
@@ -160,26 +167,64 @@ body.clean #hud,body.clean #keys,body.clean #tourTip{visibility:hidden}
   <h3>Controls</h3><p class="mouse">W A S D to move, drag to look, Shift to run, Space to jump, E to use, Tab to switch, F for a light that finds hidden things, R to follow a road, J for the journal, T to do something together, X or click to swing, hold X to charge, chain three hits for a finisher, V or right mouse to block on gold and strike back, 1 2 3 for Brady’s spells and 4 5 6 for Dad’s moves in a fight, Space to dodge in a fight, H for your horse, C to dive, Esc or P for this menu.</p><p class="thumb">Left side of the screen walks, and a full push runs. Drag the right side to look. The buttons do the rest.</p></div></div>
 <div id="saves" class="over"><div role="dialog" aria-modal="true" aria-labelledby="sh"><h2 id="sh">Save your game</h2><p id="snote" role="status"></p><div id="slots" class="col"></div><div class="row"><button id="sx">Back</button></div></div></div>
 <div id="online"><div role="dialog" aria-label="Play together">
-  <h2>Play together</h2><p>One of you is Dad, the other is Brady, each on your own screen. The code is private and only works while the game is open.</p>
-  <div class="row"><button id="host">Start a shared game</button></div>
-  <div id="codebox" hidden><p>Give this code to the other player, then start playing. They can join at any time.</p><div id="code"></div><div class="row"><button id="hostgo">Start playing</button></div></div>
-  <p>Got a code?</p><div class="row"><input id="codein" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Game code" enterkeyhint="go"><button id="joinb">Join</button></div>
+  <h2>Play together</h2><p id="onlineIntro"></p>
+  <div class="row"><button id="host">Create invitation</button></div>
+  <div id="codebox" hidden><p>Share this code privately. You can keep playing while you wait.</p><div id="code"></div><div class="row"><button id="hostgo">Keep playing</button></div></div>
+  <div id="joinRow"><p>Got a code?</p><div class="row"><input id="codein" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Game code" enterkeyhint="go"><button id="joinb">Join</button></div></div>
+  <details id="manualPair"><summary>Direct invitation without a code service</summary>
+  <p id="directHelp"></p><div id="signal" hidden><textarea readonly rows="2" aria-label="Message to send" id="offer"></textarea><button id="copySignal">Copy message</button></div>
+  <textarea id="reply" rows="2" placeholder="Paste message" aria-label="Message from partner" maxlength="24000" spellcheck="false"></textarea><button id="direct">Connect</button></details>
   <p id="onmsg" role="status"></p><p><small>Your two devices connect straight to each other, so each can see the other's network address. Only share the code with people you know.</small></p>
   <div class="row"><button id="onx">Back</button></div></div></div>
 <div id="tourTip" hidden></div><div id="err" role="alert"></div>
-<script src="/games/ashlar/crossstep-dba4d070-modules.js" integrity="sha384-GE7BNfr1ub9jkhRPW2viR/3+jTha/qC+bTRCOtiRbR4C/gg2dAWp6Mmwp/QxvmSM"></script>
-<script src="/games/ashlar/stride-8d47534f-assets-1.js" integrity="sha384-4wVWELLJtKyfrnc6UFDWh7uLZO+JT+mh8ZCqQd5/uZEzIMIDqb+vlM4f6/9YMdJd"></script>
-<script src="/games/ashlar/stride-8d47534f-assets-2.js" integrity="sha384-cS9878CWSBABzfHUpBdT/czs3OV+jsJ0ehHEKAg3Q0j/+2i7+SzbnxIJadrkewgW"></script>
-<script src="/games/ashlar/stride-8d47534f-assets-3.js" integrity="sha384-MTDITQWUkYc9LyyJdce8eLCjm23pwsLvfbrQKa+B53XrZfnkeT1CJD3ERmQEXkru"></script>
-<script src="/games/ashlar/stride-8d47534f-assets-4.js" integrity="sha384-/85mi+nU8lpslyrrqsvYi+84HbJRz0IGdAwJPD75LokIi/PleYZSXKmdCYF30EZA"></script>
+<script src="/games/ashlar/tandem-04ce58fd-modules.js" integrity="sha384-WnbaBjhpNRiPlFcoVMrF0UhKcNob7P3LIZgTIKqXtwRyYWX9nFCxw7LS4pas4k0l" onerror="this.dataset.retry=1"></script>
+<script src="/games/ashlar/stride-8d47534f-assets-1.js" integrity="sha384-4wVWELLJtKyfrnc6UFDWh7uLZO+JT+mh8ZCqQd5/uZEzIMIDqb+vlM4f6/9YMdJd" onerror="this.dataset.retry=1"></script>
+<script src="/games/ashlar/stride-8d47534f-assets-2.js" integrity="sha384-cS9878CWSBABzfHUpBdT/czs3OV+jsJ0ehHEKAg3Q0j/+2i7+SzbnxIJadrkewgW" onerror="this.dataset.retry=1"></script>
+<script src="/games/ashlar/stride-8d47534f-assets-3.js" integrity="sha384-MTDITQWUkYc9LyyJdce8eLCjm23pwsLvfbrQKa+B53XrZfnkeT1CJD3ERmQEXkru" onerror="this.dataset.retry=1"></script>
+<script src="/games/ashlar/stride-8d47534f-assets-4.js" integrity="sha384-/85mi+nU8lpslyrrqsvYi+84HbJRz0IGdAwJPD75LokIi/PleYZSXKmdCYF30EZA" onerror="this.dataset.retry=1"></script>
 <script>
-window.localAsset=async path=>new Response(assets[path]??'',{status:assets[path]?200:404});
+(async()=>{
+ const err=document.getElementById('err');
+ try{
+   const bundles=[...document.querySelectorAll('script[integrity]')];
+   for(const src of bundles){
+     if(src.dataset.retry!=='1'&&!(src!==bundles[0]&&window.retryModules))continue;
+     if(src===bundles[0])window.retryModules=true;
+     await new Promise((ok,no)=>{
+       const retry=document.createElement('script');
+       retry.src=src.src+'?retry=1';retry.integrity=src.integrity;
+       retry.onload=ok;retry.onerror=()=>no(Error('Could not download '+src.src.split('/').pop()+'. Please reload.'));
+       document.head.append(retry);
+     });
+   }
+   if(typeof files==='undefined'||typeof assets==='undefined'||Object.keys(assets).length!==58)
+     throw Error('Some game files are missing. Please reload.');
+   if(HTMLScriptElement.supports&&!HTMLScriptElement.supports('importmap'))
+     throw Error('This browser needs an update to load game modules.');
+   window.localAsset=async path=>new Response(assets[path]??'',{status:assets[path]?200:404});
 const imports={};for(const [name,code] of Object.entries(files))imports[name]=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
 for(const n of ['ShaderPass','RenderPass','EffectComposer','UnrealBloomPass'])imports['three/addons/postprocessing/'+n+'.js']=imports.three;
 let map=document.createElement('script');map.type='importmap';map.textContent=JSON.stringify({imports});document.head.append(map);
+
+   await import('valley/main.js');
+ }catch(e){
+   err.style.display='block';err.textContent='Could not open Bellwater - '+String(e?.message||e).slice(0,190);
+ }
+})();
 </script>
-<script>addEventListener('error',e=>{if(e.target&&e.target.tagName==='LINK')return;const b=document.getElementById('err');b.style.display='block';b.textContent='The world could not be drawn: '+(e.message||'a file did not load')+'. Try reloading.'},true)</script>
-<script type="module">import "valley/main.js";</script>
+<script>
+addEventListener('error',e=>{
+ const target=e.target;
+ if(target!==window){
+   if(target?.tagName!=='SCRIPT'||target.src?.includes('/peerjs@'))return;
+ }
+ if(!e.message&&target===window)return;
+ const b=document.getElementById('err');
+ b.style.display='block';
+ b.textContent=e.message?'Game error · '+e.message:'Game script unavailable · '+(target.src?.split('/').pop()||'startup')+'. Please reload.';
+},true)
+</script>
+
 </body>
 </html>
 <!--The MIT License
